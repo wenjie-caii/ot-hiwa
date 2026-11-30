@@ -5,9 +5,9 @@
   "original_solver_sha256": "4419e19004b06c7840d187ddb12a19b2ad97974dd28ad1dc9510d8ead741da6a",
   "data_sha256": "adb71e375cffae2105a0aa37fb26ee6f7be4c331b72b132c8b1c1ea067615fd7",
   "parameters": {
-    "clusters": "projects/dandi-000138-hiwa-4d/results/clustering/clustered_4d.npz",
+    "clusters": "experiments/dandi/results/clustering/clustered_4d.npz",
     "allow_group_supervised_diagnostic": false,
-    "output": "projects/dandi-000138-hiwa-4d/results/strict_unsupervised_original_hiwa500",
+    "output": "experiments/dandi/results/strict_unsupervised_original_hiwa500",
     "seeds": [
       42,
       43,
