@@ -3,7 +3,7 @@
 | 数据集 / 研究线 | 入口 |
 |---|---|
 | HySeR | [规范](hyser/README.md) · [五试次结果与代码](hyser/expanded_five_trials/INDEX.md) |
-| DANDI | [项目目录](../projects/dandi-000138-hiwa-4d/) · [结果索引](../projects/dandi-000138-hiwa-4d/results/) |
+| DANDI | [项目目录](dandi/) · [结果索引](dandi/results/) |
 | Synthetic | [合成实验](synthetic/) |
 | Panoptic | [相机坐标与姿态](panoptic/) |
 | PBMC | [实验](pbmc/) |

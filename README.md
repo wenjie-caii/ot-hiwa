@@ -1,8 +1,8 @@
 # OT-HiWA
 
-**快速导航 / Quick navigation:** [核心算法](src/) · [Hyser 1000点五折结果](experiments/hyser/expanded_five_trials/results_formal_full1000_Qfixed/final/) · [Hyser 多方法对比](experiments/hyser/expanded_five_trials/results_3D_5D_unified/sa_wa_dad_full1000/) · [DANDI](projects/dandi-000138-hiwa-4d/) · [历史归档与整理清单](CLEANUP.md)
+**快速导航 / Quick navigation:** [核心算法](src/) · [Hyser 1000点五折结果](experiments/hyser/expanded_five_trials/results_formal_full1000_Qfixed/final/) · [Hyser 多方法对比](experiments/hyser/expanded_five_trials/results_3D_5D_unified/sa_wa_dad_full1000/) · [DANDI](experiments/dandi/) · [历史归档与整理清单](CLEANUP.md)
 
-**目录入口：** [实验总览](experiments/) · [研究文档](docs/) · [算法模块](src/) · [论文材料](Writing/) · [自动化工作流](.github/) · [HySeR 五试次索引](experiments/hyser/expanded_five_trials/INDEX.md) · [DANDI 结果索引](projects/dandi-000138-hiwa-4d/results/)
+**目录入口：** [实验总览](experiments/) · [研究文档](docs/) · [算法模块](src/) · [论文材料](papers/source/) · [自动化工作流](.github/) · [HySeR 五试次索引](experiments/hyser/expanded_five_trials/INDEX.md) · [DANDI 结果索引](experiments/dandi/results/)
 
 ## Paper
 
@@ -27,9 +27,9 @@ The canonical mathematical contract and evidence record are:
 
 - `docs/research/OT-HiWA项目进度总览_从零理解_2026-08-07.md`（首次阅读建议从这里开始）
 - `docs/research/GC-HiWA_v2_数学合同、适用性诊断与Panoptic验证_2026-07-23.md`
-- `Writing/GC-HiWA_v2_论文草稿.tex`（公开论文 PDF：[`papers/GC-HiWA_CN.pdf`](papers/GC-HiWA_CN.pdf)）
+- `papers/source/GC-HiWA_v2_论文草稿.tex`（公开论文 PDF：[`papers/GC-HiWA_CN.pdf`](papers/GC-HiWA_CN.pdf)）
 - `docs/research/GC-HiWA_v2_完整研究笔记_Obsidian.md`
-- `Writing/终稿审查清单.md`
+- `papers/source/终稿审查清单.md`
 - `docs/GC-HiWA_v2_仓库说明与复现指南.md`（仓库结构、运行入口与证据边界）
 
 ## Reproducing the current verified checks

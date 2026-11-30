@@ -50,11 +50,11 @@ experiments/
   results/              结构化、可追溯的实验 JSON 与审计记录
 docs/
   research/             数学合同、实验解释、数据审计与研究笔记
-Writing/                论文源文件和参考文献；不包含编译缓存
+papers/source/                论文源文件和参考文献；不包含编译缓存
 data/raw/               本地原始数据；被 Git 忽略
 ```
 
-`experiments/results/` 是结果的权威记录；可视化可由其再生成。`Writing/build/`、`deliverables/` 和 `experiments/figures/` 都是可再生成或过时的导出副本，因此不进入版本库。原始数据也不上传，以避免大文件、许可和可追溯性问题。
+`experiments/results/` 是结果的权威记录；可视化可由其再生成。`papers/source/build/`、`deliverables/` 和 `experiments/figures/` 都是可再生成或过时的导出副本，因此不进入版本库。原始数据也不上传，以避免大文件、许可和可追溯性问题。
 
 ## ⚙️ 复现主要证据
 
@@ -102,7 +102,7 @@ python experiments/panoptic/run_camera_coordinate_alignment.py
 |---|---|
 | 完整数学与结果笔记 | `docs/research/GC-HiWA_v2_完整研究笔记_Obsidian.md` |
 | 数学合同与 Panoptic 验证 | `docs/research/GC-HiWA_v2_数学合同、适用性诊断与Panoptic验证_2026-07-23.md` |
-| 论文主稿 | `Writing/GC-HiWA_v2_论文草稿.tex` |
-| 最终 PDF | `Writing/GC-HiWA_v2_final.pdf` |
-| 论文质量边界 | `Writing/终稿审查清单.md` |
+| 论文主稿 | `papers/source/GC-HiWA_v2_论文草稿.tex` |
+| 最终 PDF | `papers/source/GC-HiWA_v2_final.pdf` |
+| 论文质量边界 | `papers/source/终稿审查清单.md` |
 | 鼻咽癌 Meta 分析 | `docs/research/鼻咽癌_辅助卡培他滨_随机证据更新Meta_2026-07-27.md` |
