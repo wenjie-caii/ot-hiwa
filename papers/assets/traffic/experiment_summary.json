@@ -1,0 +1,20 @@
+{
+  "baseline": {
+    "generated": 1918,
+    "completed": 1891,
+    "unfinished": 27,
+    "mean_completed_travel_time_s": 128.62
+  },
+  "incident": {
+    "generated": 1918,
+    "completed": 1712,
+    "unfinished": 206,
+    "mean_completed_travel_time_s": 478.66
+  },
+  "checks": {
+    "vehicle_accounting_baseline": true,
+    "vehicle_accounting_incident": true,
+    "B_to_C_speed_change_during_accident_mps": -1.17,
+    "A_to_B_density_change_during_accident_veh_per_m": 0.0603
+  }
+}

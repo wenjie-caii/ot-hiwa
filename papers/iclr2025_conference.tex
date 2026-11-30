@@ -1,0 +1,2194 @@
+
+\documentclass{article} % For LaTeX2e
+\usepackage{iclr2025_conference,times}
+\usepackage[UTF8]{ctex}
+
+% Optional math commands from https://github.com/goodfeli/dlbook_notation.
+\input{math_commands.tex}
+
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{graphicx} 
+\usepackage{booktabs}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+
+
+\title{GCOT: Unsupervised Structured Alignment via Group-Conditioned Optimal Transport}
+
+% Authors must not appear in the submitted version. They should be hidden
+% as long as the \iclrfinalcopy macro remains commented out below.
+% Non-anonymous submissions will be rejected without review.
+
+\author{Antiquus S.~Hippocampus, Natalia Cerebro \& Amelie P. Amygdale \thanks{ Use footnote for providing further information
+about author (webpage, alternative address)---\emph{not} for acknowledging
+funding agencies.  Funding acknowledgements go at the end of the paper.} \\
+Department of Computer Science\\
+Cranberry-Lemon University\\
+Pittsburgh, PA 15213, USA \\
+\texttt{\{hippo,brain,jen\}@cs.cranberry-lemon.edu} \\
+\And
+Ji Q. Ren \& Yevgeny LeNet \\
+Department of Computational Neuroscience \\
+University of the Witwatersrand \\
+Joburg, South Africa \\
+\texttt{\{robot,net\}@wits.ac.za} \\
+\AND
+Coauthor \\
+Affiliation \\
+Address \\
+\texttt{email}
+}
+
+% The \author macro works with any number of authors. There are two commands
+% used to separate the names and addresses of multiple authors: \And and \AND.
+%
+% Using \And between authors leaves it to \LaTeX{} to determine where to break
+% the lines. Using \AND forces a linebreak at that point. So, if \LaTeX{}
+% puts 3 of 4 authors names on the first line, and the last on the second
+% line, try using \AND instead of \And before the third author name.
+
+\newcommand{\fix}{\marginpar{FIX}}
+\newcommand{\new}{\marginpar{NEW}}
+
+%\iclrfinalcopy % Uncomment for camera-ready version, but NOT for submission.
+\begin{document}
+
+
+\maketitle
+
+\begin{abstract}
+% The abstract paragraph should be indented 1/2~inch (3~picas) on both left and
+% right-hand margins. Use 10~point type, with a vertical spacing of 11~points.
+% The word \textsc{Abstract} must be centered, in small caps, and in point size 12. Two
+% line spaces precede the abstract. The abstract must be limited to one
+% paragraph.
+
+
+\end{abstract}
+
+\section{Introduction}
+
+在许多机器学习任务中，如何对齐两个不同但相关的数据分布是一个重要的基础问题。例如，在迁移学习、领域适应、点集配准、表示学习以及多模态学习等任务中，不同数据往往来源于不同的采集设备、实验条件、时间阶段或表示空间。虽然这些数据可能描述相同或相关的潜在语义，但其观测分布之间通常存在明显差异，因此直接利用一个数据域中学习到的知识处理另一个数据域往往会导致性能下降。分布对齐的目标就是在不同数据之间寻找合理的对应关系，并进一步学习能够减小分布差异的映射。近年来，最优传输（Optimal Transport，OT）由于能够从概率分布的角度刻画数据之间的几何差异，逐渐成为解决分布对齐问题的重要工具。具体而言，最优传输通过寻找两个经验分布之间代价最小的传输方案，在不需要已知样本一一对应关系的情况下建立软对应关系，这使其被广泛应用于领域适应、表示对齐和点集匹配等问题中 [ ]。
+
+围绕分布对齐问题，已有研究从不同角度提出了许多方法。早期方法通常从全局统计特征或子空间结构出发，例如子空间对齐方法通过学习源域和目标域低维子空间之间的映射减小领域差异，CORAL 则通过对齐两个领域的二阶统计信息实现特征分布匹配 [ ]。随着最优传输理论的发展，研究者开始直接从概率分布的角度建立跨域样本对应关系。基于最优传输的领域适应方法通过学习源域和目标域之间的传输计划，将源域样本映射到目标域分布 [ ]；JDOT 进一步从特征与标签的联合分布角度研究领域适应问题 [ ]。另一方面，Wasserstein Alignment 和 OT-Procrustes 一类方法在求解样本传输关系的同时学习两个表示空间之间的全局变换，从而处理两个数据集坐标系统不一致的问题 [ ]。针对不同空间中的数据，Gromov-Wasserstein 方法利用数据内部的成对关系进行匹配，而 COOT 则进一步同时建立样本和特征之间的对应关系 [ ]。此外，已有研究发现，复杂数据通常具有明显的聚类或多子空间结构，因此 HiWA 引入层次化最优传输，在群组层和样本层分别建立对应关系，使数据的局部结构能够参与整体分布对齐。
+
+
+
+尽管上述方法取得了较好的效果，复杂分布中的结构信息仍然没有得到充分利用。一方面，传统最优传输以及基于全局变换的 Wasserstein 对齐通常直接在完整数据分布之间寻找样本对应关系。当数据中包含多个不同的局部模式或潜在群组时，大量可能的跨域对应关系会增加优化问题的复杂性，并容易产生错误匹配或局部最优解。另一方面，层次化对齐方法虽然通过引入聚类结构缩小了匹配空间，但通常需要预先给定群组，或者首先利用外部聚类算法得到群组划分，再进行后续的分布对齐 [ ]。这种方式通常将每个样本固定地划分到某一个群组中，因此难以描述位于群组边界附近或同时具有多个群组特征的样本。此外，当聚类结果存在误差时，这些错误的群组划分还可能进一步影响后续的群组对应关系和样本级传输。因此，如何在保留数据潜在群组结构的同时，避免过于严格的硬划分，并利用更灵活的群组信息指导细粒度的分布对齐，仍然是一个值得研究的问题。HiWA 本身也指出，无结构的 Wasserstein 对齐在具有复杂多模态结构的数据中容易受到局部极小值影响，并通过已知或外部估计的聚类结构约束其搜索空间。
+
+为解决上述问题，本文提出一种用于结构化分布对齐的群组条件最优传输方法（Group-Conditioned Optimal Transport，GCOT）。与首先对数据进行硬划分再执行分布对齐的方法不同，GCOT 在潜在表示空间中引入一组可学习的群组原型，并通过连续的成员概率描述每个样本与不同群组之间的关系，从而构建软群组分布。在此基础上，GCOT 从两个层次建立跨分布对应关系：首先在群组层利用最优传输学习不同潜在群组之间的对应关系，以获得整体结构上的粗粒度匹配；随后在每一对候选群组内部进行样本级最优传输，进一步建立细粒度的样本对应关系。同时，我们在 Stiefel 流形上学习保持几何结构的正交变换，以实现两个表示空间之间的整体对齐，并结合熵正则化最优传输和分布式 ADMM 方法求解该优化问题。本文主要贡献包括：提出一种基于软群组分布的结构化最优传输框架，使具有不确定群组归属的样本能够参与多个潜在群组的对齐；通过群组级对应关系与样本级传输的结合，同时利用数据的全局结构与局部对应信息；建立相应的优化方法与理论分析，并通过合成数据和多个真实分布对齐任务系统验证 GCOT 的有效性、鲁棒性与通用性。GCOT 的这些组成与原方法中的可学习原型、软成员关系、群组层传输、样本层传输和 Stiefel 变换是一致的。
+
+本文其余部分组织如下。第 2 节介绍分布对齐和最优传输的相关研究，并给出本文所需要的基本定义。第 3 节详细介绍所提出的 GCOT 方法，包括软群组构建、群组层最优传输、样本层对应关系以及整体优化算法，并进一步分析该方法的相关理论性质。第 4 节介绍实验数据集、对比方法和评价指标，并在合成数据与多个真实数据集上对 GCOT 进行验证，同时通过消融实验和参数分析研究各个组成部分的作用。最后，第 5 节总结全文，并讨论可能的后续研究方向。
+
+
+\section{Background and Related Work}
+
+\subsection{Distribution Alignment}
+
+给定两个不同但相关的数据分布，其经验分布分别记为 $\mu$ 和 $\nu$。分布对齐的基本目标是寻找一个变换 $T\in\mathcal{T}$，使源分布经过变换后能够尽可能接近目标分布，其一般形式可以表示为
+\begin{equation}
+    \min_{T\in\mathcal{T}}
+    D\big(T_{\#}\mu,\nu\big),
+    \label{eq:distribution_alignment}
+\end{equation}
+其中，$\mathcal{T}$ 表示允许的变换集合，$T_{\#}\mu$ 表示分布 $\mu$ 在变换 $T$ 下的推前分布，$D(\cdot,\cdot)$ 表示衡量两个概率分布差异的距离或散度。根据对变换 $T$ 和分布差异 $D$ 的不同建模方式，已有研究提出了多种分布对齐方法。经典的迭代最近点方法（Iterative Closest Point, ICP）通过交替建立最近邻对应关系和估计刚性变换实现两个点集之间的配准，但其优化过程对初始化较为敏感，并可能收敛到局部最优。子空间对齐方法（Subspace Alignment, SA）则分别利用主成分分析构建源域和目标域的低维子空间，并通过学习两个子空间之间的线性映射减小表示差异。另一类方法直接对齐数据分布的统计特征，例如 CORrelation ALignment（CORAL）通过匹配源域和目标域特征的二阶统计量，即协方差结构，实现无监督领域适应。这些方法分别从几何对应、低维子空间和统计结构等角度解决式（1）所描述的对齐问题，但通常不会显式建立两个经验概率分布之间的概率质量传输关系。
+
+\subsection{Optimal Transport for Distribution Alignment}
+
+最优传输（Optimal Transport, OT）从概率质量搬运的角度为分布对齐提供了一种更加细粒度的建模方式。设两个离散经验分布分别表示为
+\begin{equation}
+    \mu=\sum_{i=1}^{n}a_i\delta_{x_i},
+    \qquad
+    \nu=\sum_{j=1}^{m}b_j\delta_{y_j},
+\end{equation}
+其中，$x_i$ 和 $y_j$ 分别表示源分布和目标分布中的样本，$a_i$ 和 $b_j$ 表示对应的概率质量，$\delta_x$ 表示位于 $x$ 处的 Dirac 测度。以平方欧氏距离作为传输代价时，平方 $2$-Wasserstein 距离可以写为
+\begin{equation}
+    W_2^2(\mu,\nu)
+    =
+    \min_{\pi\in\Pi(a,b)}
+    \sum_{i=1}^{n}\sum_{j=1}^{m}
+    \pi_{ij}\|x_i-y_j\|_2^2,
+    \label{eq:optimal_transport}
+\end{equation}
+其中，$\pi\in\mathbb{R}_{+}^{n\times m}$ 为传输耦合矩阵，$\pi_{ij}$ 表示从源样本 $x_i$ 向目标样本 $y_j$ 传输的概率质量，$\Pi(a,b)$ 表示满足给定边缘分布约束的传输计划集合。与仅比较全局统计量的方法不同，OT 可以通过 $\pi$ 显式建立不同分布样本之间的软对应关系，因此逐渐成为领域适应和分布对齐中的重要工具。Courty 等人提出 Optimal Transport for Domain Adaptation（OTDA），通过学习源域与目标域经验分布之间的正则化最优传输计划实现领域适应；在此基础上，Joint Distribution Optimal Transportation（JDOT）进一步将对齐对象从特征边缘分布扩展到特征和标签的联合分布，并联合优化跨域传输耦合和目标预测函数。另一方面，当两个数据集之间存在未知的整体空间变换时，Wasserstein Alignment 以及 OT-Procrustes 类方法进一步将分布匹配与空间变换联合优化，使源数据经过旋转或其他几何变换后再与目标分布进行匹配 。经典 OT 通常要求两个分布中的样本位于可以直接比较的特征空间中，而 Gromov--Wasserstein（GW）通过比较各自分布内部的成对距离关系，使不同度量空间之间的数据也能够进行结构匹配。CO-Optimal Transport（COOT）则进一步同时学习样本和特征两个层面的传输耦合，从而能够处理样本数量和特征维度均不同的异质数据分布。这些研究从标签信息、联合分布、全局空间变换以及异质表示空间等不同角度扩展了式（2）所描述的经典最优传输问题。
+
+\subsection{Structured and Hierarchical Distribution Alignment}
+
+经典最优传输通常直接在完整经验分布之间建立样本对应关系。然而，现实数据往往并非由单一均匀分布构成，而可能表现出明显的聚类结构、多子空间结构或多个潜在模式。当不同局部结构被同时放置在一个全局传输问题中时，可能产生大量具有歧义的跨域对应关系，从而增加优化难度。为此，研究者进一步将数据内部的群组结构引入分布对齐问题。设源分布和目标分布分别包含 $K$ 个群组，其群组经验分布记为 $\{\mu_i\}_{i=1}^{K}$ 和 $\{\nu_j\}_{j=1}^{K}$，则层次化分布对齐可以概括为
+\begin{equation}
+    \min_{P\in\mathcal{B}_{K},\,T\in\mathcal{T}}
+    \sum_{i=1}^{K}\sum_{j=1}^{K}
+    P_{ij}
+    W_2^2\big(T_{\#}\mu_i,\nu_j\big),
+    \label{eq:hierarchical_ot}
+\end{equation}
+其中，$P\in\mathbb{R}_{+}^{K\times K}$ 表示群组层的传输耦合，$P_{ij}$ 描述源分布第 $i$ 个群组与目标分布第 $j$ 个群组之间的对应强度，$\mathcal{B}_{K}$ 表示满足相应边缘约束的群组级传输集合，而内部的 Wasserstein 距离进一步负责候选群组之间的样本级匹配。因此，式（4）实际上构成了一个嵌套式最优传输问题：外层建立群组之间的粗粒度对应关系，内层进一步建立群组内部的细粒度样本对应关系。Hierarchical Wasserstein Alignment（HiWA）采用这一思想处理具有聚类或多子空间结构的数据，在学习群组对应关系和样本传输关系的同时，引入 Stiefel 流形上的正交变换实现不同表示空间之间的整体对齐。通过利用群组结构约束原本复杂的全局匹配空间，该方法能够缓解无结构 Wasserstein 对齐在复杂多模态分布中容易出现的对应歧义和局部最优问题。HiWA 的基本形式假定群组结构已知，在完全无监督的情形下则首先通过外部聚类方法得到群组划分，再进行后续的层次化传输。由于这些群组通常被表示为相互分离的离散样本集合，每个样本具有确定的群组归属，因此对于处于群组边界附近、具有重叠结构或者群组归属本身存在不确定性的样本，硬划分可能无法充分保留其潜在结构信息。基于这一考虑，本文进一步采用连续的群组成员权重构建软群组经验分布，并在群组级与样本级分别建立最优传输关系，由此提出 Group-Conditioned Optimal Transport（GCOT）。GCOT 的具体建模形式与优化方法将在下一节中详细介绍。
+
+\section{Group-Conditioned Optimal Transport}
+\label{sec:gcot}
+
+前述层次化最优传输通过群组结构约束样本级匹配，但通常依赖预先给定或由外部聚类方法获得的离散群组划分。对于群组边界模糊或局部结构存在重叠的数据，这种硬划分可能丢失样本的群组归属不确定性。为此，我们提出群组条件最优传输（Group-Conditioned Optimal Transport, GCOT）。GCOT 使用连续成员权重构造软群组概率分布，并在群组层和样本层分别建立跨域传输关系。整体而言，GCOT 包含三个核心步骤：首先从两个数据分布中学习软群组结构；随后建立群组之间的粗粒度对应关系以及群组内部的细粒度样本对应关系；最后学习一个共享的正交变换，将两个表示空间进行整体对齐。
+
+\subsection{Soft Group Distributions}
+\label{sec:soft_group}
+
+给定两个待对齐的数据集
+\begin{equation}
+    X=[x_1,\ldots,x_n]\in\mathbb{R}^{d\times n},
+    \qquad
+    Y=[y_1,\ldots,y_m]\in\mathbb{R}^{d\times m},
+\end{equation}
+我们假设两个分布均包含 $K$ 个潜在群组。不同于将每个样本分配到单一群组，我们分别为源域和目标域引入可学习的群组原型
+\begin{equation}
+    C^X=[c_1^X,\ldots,c_K^X],
+    \qquad
+    C^Y=[c_1^Y,\ldots,c_K^Y],
+\end{equation}
+并通过原型与样本之间的相似度得到软成员矩阵
+$A\in\mathbb{R}^{n\times K}$ 和
+$B\in\mathbb{R}^{m\times K}$：
+\begin{equation}
+    A_{ik}
+    =
+    \frac{\exp(x_i^\top c_k^X)}
+    {\sum_{r=1}^{K}\exp(x_i^\top c_r^X)},
+    \qquad
+    B_{jl}
+    =
+    \frac{\exp(y_j^\top c_l^Y)}
+    {\sum_{r=1}^{K}\exp(y_j^\top c_r^Y)}.
+    \label{eq:soft_assignment}
+\end{equation}
+因此，每个样本均以连续权重参与多个潜在群组，而非被强制划分到唯一的离散集合中。
+
+群组原型通过特征重构和熵正则进行学习。以源域为例，
+\begin{equation}
+    \mathcal{L}_{\mathrm{group}}^X
+    =
+    \left\|
+        A(C^X)^\top-X^\top
+    \right\|_F^2
+    -
+    \lambda_h
+    \frac{1}{n}
+    \sum_{i=1}^{n}
+    H(A_{i,:}),
+    \label{eq:group_learning}
+\end{equation}
+目标域采用相同的形式。重构项使群组原型能够表征主要的数据结构，而熵项用于保持软成员分配的多样性。
+
+随后，我们根据成员权重构造群组条件经验分布。对于源域第 $k$ 个群组和目标域第 $l$ 个群组，分别定义
+\begin{equation}
+    \mu_k
+    =
+    \sum_{i=1}^{n}
+    \alpha_i^{(k)}\delta_{x_i},
+    \qquad
+    \nu_l
+    =
+    \sum_{j=1}^{m}
+    \beta_j^{(l)}\delta_{y_j},
+    \label{eq:soft_group_measure}
+\end{equation}
+其中
+\begin{equation}
+    \alpha_i^{(k)}
+    =
+    \frac{A_{ik}}{\sum_{r=1}^{n}A_{rk}},
+    \qquad
+    \beta_j^{(l)}
+    =
+    \frac{B_{jl}}{\sum_{r=1}^{m}B_{rl}}.
+\end{equation}
+因此，不同群组共享相同的样本支撑集，但通过不同的概率质量描述各样本对该群组的贡献程度。这使得群组边界附近的样本能够同时保留与多个潜在结构之间的关联。
+
+\subsection{Group-Conditioned Alignment}
+\label{sec:group_conditioned_alignment}
+
+在得到软群组分布
+$\{\mu_k\}_{k=1}^{K}$ 和
+$\{\nu_l\}_{l=1}^{K}$ 后，
+GCOT 同时学习群组级和样本级对应关系。
+我们用
+\begin{equation}
+    P\in\mathbb{R}_+^{K\times K}
+\end{equation}
+表示群组级传输矩阵，其中 $P_{kl}$ 描述源群组 $k$ 与目标群组 $l$ 之间的对应强度。对于每一个候选群组对 $(k,l)$，进一步引入样本级传输计划
+\begin{equation}
+    Q_{kl}
+    \in
+    \mathcal{U}\!\left(
+        \alpha^{(k)},
+        \beta^{(l)}
+    \right),
+\end{equation}
+其中
+\begin{equation}
+    \mathcal{U}(a,b)
+    =
+    \left\{
+    Q\geq0:
+    Q\mathbf{1}=a,\;
+    Q^\top\mathbf{1}=b
+    \right\}
+\end{equation}
+表示满足给定边缘概率质量的传输多面体。
+
+为了同时处理两个表示空间之间可能存在的整体几何差异，我们学习一个共享的正交变换
+\begin{equation}
+    R\in\mathcal{V}_{d,d}
+    =
+    \left\{
+    R\in\mathbb{R}^{d\times d}
+    :
+    R^\top R=I
+    \right\},
+\end{equation}
+即 $R$ 位于 Stiefel 流形上。该约束使变换仅包含旋转或反射，从而保持源分布内部的欧氏距离和角度关系。
+
+给定 $R$ 和 $Q_{kl}$，群组对 $(k,l)$ 的传输代价定义为
+\begin{equation}
+    C_{kl}(R,Q_{kl})
+    =
+    \sum_{i=1}^{n}
+    \sum_{j=1}^{m}
+    Q_{kl}^{ij}
+    \left\|
+        Rx_i-y_j
+    \right\|_2^2 .
+    \label{eq:group_cost}
+\end{equation}
+GCOT 的核心目标因此写为
+\begin{equation}
+\boxed{
+    \min_{P,R,\{Q_{kl}\}}
+    \sum_{k=1}^{K}
+    \sum_{l=1}^{K}
+    P_{kl}
+    C_{kl}(R,Q_{kl})
+}
+\label{eq:gcot}
+\end{equation}
+满足
+\begin{equation}
+    P\in\mathcal{B}_K,
+    \qquad
+    R\in\mathcal{V}_{d,d},
+    \qquad
+    Q_{kl}
+    \in
+    \mathcal{U}
+    \left(
+        \alpha^{(k)},
+        \beta^{(l)}
+    \right),
+\end{equation}
+其中
+$\mathcal{B}_K=
+\mathcal{U}(\mathbf{1}_K/K,\mathbf{1}_K/K)$
+为群组层的双随机传输集合。
+
+式~\eqref{eq:gcot} 给出了 GCOT 的核心结构。
+外层耦合 $P$ 负责解析潜在群组之间的粗粒度对应关系，
+而内层耦合 $Q_{kl}$ 则在每一个候选群组对内部建立细粒度的样本对应关系；
+共享变换 $R$ 进一步保证所有局部匹配在统一的表示空间中保持一致。
+因此，GCOT 将原本直接作用于完整分布的全局匹配，
+分解为
+\emph{soft group correspondence}
+和
+\emph{group-conditioned instance correspondence}
+两个相互关联的层次。
+
+\subsection{Optimization}
+\label{sec:optimization}
+
+式~\eqref{eq:gcot} 同时包含离散传输耦合和非凸 Stiefel 约束，直接求解较为困难。与经典 Sinkhorn 最优传输类似，我们在群组级和样本级传输计划上加入熵正则，得到
+\begin{equation}
+\begin{aligned}
+    \min_{P,R,\{Q_{kl}\}}
+    \quad &
+    \sum_{k,l}
+    \left[
+        P_{kl}C_{kl}(R,Q_{kl})
+        +
+        \varepsilon_2
+        \mathcal{H}(Q_{kl})
+    \right]
+    +
+    \varepsilon_1
+    \mathcal{H}(P),
+\end{aligned}
+\label{eq:gcot_regularized}
+\end{equation}
+其中
+$\mathcal{H}(Z)=\sum_{ij}Z_{ij}\log Z_{ij}$，
+$\varepsilon_1$ 和 $\varepsilon_2$
+分别控制群组级与样本级传输的平滑程度。
+该正则化使 $P$ 和 $Q_{kl}$ 均可通过高效的 Sinkhorn 迭代进行更新。
+
+对于正交映射 $R$，我们采用分布式 ADMM 求解。
+具体而言，每一个群组对 $(k,l)$ 分别维护局部映射 $R_{kl}$，
+并通过共识约束
+\begin{equation}
+    R_{kl}=\widetilde{R},
+    \qquad \forall k,l,
+\end{equation}
+使所有局部对齐最终共享同一个全局变换。
+在每次迭代中，各个群组对可以并行更新
+$Q_{kl}$ 和 $R_{kl}$；
+随后根据当前群组代价更新 $P$，
+并将局部映射聚合到共享的
+$\widetilde{R}$。
+其中，传输计划通过 Sinkhorn 迭代更新，
+而正交映射通过奇异值分解得到相应的 Stiefel 投影。
+完整的 ADMM 更新公式和算法伪代码见附录。
+
+最终，GCOT 输出群组级对应关系 $P$、
+条件样本传输计划 $\{Q_{kl}\}$，
+以及共享的全局变换 $R$。
+对任意源域表示 $x$，
+其对齐后的表示简单写为
+\begin{equation}
+    \widehat{x}=Rx,
+\end{equation}
+因此所得对齐结果可以直接用于后续分类、领域适应、
+跨模态匹配等任务，而不依赖特定的下游预测模型。
+
+\section{Experiments}
+\label{sec:experiments}
+
+我们通过四组实验系统评估 GCOT 的有效性。
+实验主要关注以下三个问题：
+(1) GCOT 是否能够在具有复杂潜在结构的数据分布之间恢复准确的空间对齐；
+(2) 当数据中的群组结构逐渐变得模糊时，软群组表示是否能够提供更加稳定的结构信息；
+(3) GCOT 是否能够在不同类型的真实数据上获得一致的性能提升。
+除特别说明外，所有方法均使用相同的数据预处理和随机种子，
+并在相同的数据划分下进行比较。
+
+\subsection{Synthetic Low-Rank Gaussian Mixtures}
+\label{sec:synthetic_subspace}
+
+我们首先在可控的合成数据上评估不同方法恢复跨域几何变换的能力。
+该实验考虑由多个低秩高斯成分组成的数据分布。
+对于第 $k$ 个潜在群组，我们首先在一个 $d$ 维潜在空间中定义
+高斯分布
+\begin{equation}
+    z \sim
+    \mathcal{N}
+    \left(
+        \mu_k,\Sigma_k
+    \right),
+\end{equation}
+随后利用一个列正交矩阵
+$V_k\in\mathbb{R}^{D\times d}$
+将其嵌入到 $D$ 维环境空间：
+\begin{equation}
+    x=V_k z,
+    \qquad d<D.
+\end{equation}
+因此，每个群组分别分布在一个局部低维子空间中，
+而完整数据分布由多个低秩 Gaussian components 共同组成。
+源域和目标域之间进一步施加一个未知的全局正交变换
+$R^\star$，
+从而得到待对齐的两个数据分布。
+所有方法均仅观察两个未经配对的数据集，
+真实群组对应关系和真实变换
+$R^\star$
+仅用于最终评价。
+
+我们采用变换恢复误差作为主要评价指标：
+\begin{equation}
+    E_{\mathrm{align}}
+    =
+    \frac{
+        \|
+            \widehat{R}X
+            -
+            R^\star X
+        \|_F^2
+    }{
+        \|
+            R^\star X
+        \|_F^2
+    },
+    \label{eq:alignment_error_exp}
+\end{equation}
+其中 $\widehat{R}$ 表示不同方法恢复得到的对齐映射。
+该指标越小，表示恢复的跨域几何变换越接近真实变换。
+
+我们将 GCOT 与四类典型分布对齐方法进行比较，
+包括 Iterative Closest Point (ICP)、
+CORrelation ALignment (CORAL)、
+Subspace Alignment (SA)
+以及不显式利用群组结构的 Wasserstein Alignment (WA)。
+其中，ICP 依赖局部最近邻对应关系，
+CORAL 和 SA 分别通过二阶统计量与低维子空间进行全局对齐，
+而 WA 直接在完整经验分布之间联合学习传输关系和空间变换。
+
+如图~\ref{fig:synthetic_low_rank} 所示，
+GCOT 在该低秩混合分布上获得了显著更低的对齐误差。
+GCOT 的误差约为 $0.02$，
+而其余方法的误差均处于约 $0.84$--$0.97$ 的范围。
+尤其值得注意的是，
+即使 WA 同样利用最优传输进行跨域匹配，
+其性能仍明显低于 GCOT。
+这表明在由多个局部低秩结构共同组成的复杂分布中，
+直接对完整分布执行单一全局传输可能难以消除不同局部模式之间的
+对应歧义。
+
+相比之下，GCOT 首先利用潜在群组结构组织两个经验分布，
+随后通过群组级传输建立粗粒度结构对应关系，
+并在群组条件下进一步求解样本级传输。
+这种分层约束有效减少了全局对齐中的候选 correspondence，
+从而使共享正交变换能够在不同局部结构之间获得更加一致的估计。
+实验结果说明，当数据具有明显的多群组低秩结构时，
+显式利用潜在群组信息能够显著提高无监督分布对齐的稳定性和准确性。
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/figure1_all_six.png}
+    \caption{低秩 Gaussian mixture 合成数据上的分布对齐结果。
+纵轴表示式~\eqref{eq:alignment_error_exp} 定义的 alignment error，
+数值越低越好。
+GCOT 显著降低了跨域变换恢复误差，
+表明显式建模潜在群组结构能够有效减少复杂混合分布中的
+跨群组错误对应。}
+    \label{fig:synthetic_low_rank}
+\end{figure}
+
+
+\subsection{Neural Activity--Movement Alignment}
+\label{sec:neural_alignment}
+
+在合成数据上验证 GCOT 的几何对齐能力之后，
+我们进一步考虑一个真实的跨模态神经解码任务。
+与前述实验中两个数据域具有相同生成机制不同，
+该任务需要在神经活动表示与实际运动表示之间建立对应关系，
+因此能够更加直接地检验 GCOT 在异质分布之间进行结构化对齐的能力。
+
+实验数据来自非人灵长类动物在 center-out reaching task 中记录的
+primary motor cortex 神经活动。
+经过 spike sorting 和时间分箱后，
+我们使用 Factor Analysis 将高维神经群体活动投影到三维潜在空间，
+并将其作为源分布；
+与每次 reaching movement 对应的三维运动表示则构成目标分布。
+不同颜色表示不同的运动方向。
+在训练过程中，各方法仅观察源域和目标域的无配对样本，
+运动方向标签仅用于对齐结果的事后评价。
+该设置要求模型在不知道样本级对应关系的情况下，
+从两个分布的几何和群组结构中恢复神经状态与运动方向之间的映射。
+
+我们将 GCOT 与无群组结构的 Wasserstein Alignment (WA)
+以及 Distribution Alignment Decoding (DAD) 进行比较。
+WA 直接在完整的源分布和目标分布之间学习 Wasserstein 对齐，
+而不显式建模潜在群组结构；
+DAD 则通过搜索能够使神经活动分布与运动分布相匹配的变换
+进行无监督运动解码。
+因此，该实验同时比较了全局 OT 对齐、
+分布匹配式神经解码以及本文提出的群组条件对齐策略。
+
+\begin{figure}
+    \centering
+    \includegraphics[width=1\linewidth]{figures/figure2a.png}
+    \caption{神经活动与运动表示之间的跨模态分布对齐。
+从左至右分别为三维神经潜在表示的二维投影（Source）、
+目标运动分布（Target）以及 GCOT、WA 和 DAD 的对齐结果。
+颜色表示不同的 reaching directions。
+GCOT 更好地恢复了不同运动模式之间的相对几何关系，
+同时保持了群组内部的局部结构。}
+    \label{fig:neural_alignment}
+\end{figure}
+
+图~\ref{fig:neural_alignment} 展示了一个代表性的对齐结果。
+原始神经潜在表示与目标运动表示具有明显不同的坐标方向和整体几何形态，
+说明仅从两个原始表示空间中无法直接建立运动方向之间的对应关系。
+经过 GCOT 对齐后，
+不同运动方向对应的四个局部结构在源域中的相对位置被重新组织，
+其整体布局与目标分布表现出较高的一致性。
+特别地，GCOT 同时保持了各运动方向内部的局部集中结构
+以及不同方向之间的相对几何关系，
+说明群组级 correspondence 与群组内部样本传输能够共同约束
+全局空间变换。
+
+相比之下，WA 虽然能够显著改变源分布的整体方向，
+但其对齐结果中不同运动模式之间仍存在明显的对应歧义：
+若干群组在全局几何上的相对位置与目标分布并不一致。
+这说明在具有多个运动模式的神经数据中，
+仅最小化完整分布之间的 Wasserstein 距离可能存在多个具有相似代价的
+局部解，而缺少结构约束时难以确定正确的群组 correspondence。
+DAD 能够恢复部分运动方向之间的关系，
+但仍可以观察到一定的局部偏移和群组间混合。
+
+GCOT 的优势在于，
+它并不将所有神经状态作为一个整体分布直接进行匹配，
+而是首先利用软群组概率分布描述不同潜在运动状态，
+并通过群组级传输确定跨模态的粗粒度 correspondence，
+随后再在群组条件下完成细粒度样本匹配。
+因此，不同运动方向提供的局部结构能够共同约束共享的全局映射，
+从而减少由分布对称性和多模态结构产生的对齐歧义。
+这一结果表明，GCOT 不仅能够处理受控的合成分布，
+还可以用于神经活动与行为变量之间具有明显表示差异的
+真实跨模态对齐问题。
+
+\subsection{Cross-Day Neural Manifold Alignment}
+\label{sec:cross_day_neural}
+
+我们进一步在真实神经记录上评估 GCOT 的跨域对齐能力。
+实验基于 DANDI 000688 的 Monkey M center-out reaching 数据，
+选择两个不同记录日期作为独立域：
+Source 为 2015-06-10，共包含 190 个成功 trial 和 49 个神经单元；
+Target 为 2015-06-12，共包含 175 个成功 trial 和 37 个神经单元。
+两个日期记录到的神经元数量和身份均不同，因此不存在可直接利用的
+神经元级 correspondence。
+
+对于每个 trial，我们以自动检测的 movement onset 为中心截取神经活动，
+经过分箱、平滑和归一化后，对两个日期分别独立执行 PCA，
+将神经群体活动投影到四维潜在空间。
+随后对时间维进行平均，使每个 trial 对应一个四维潜变量，
+最终得到
+\begin{equation}
+    X\in\mathbb{R}^{190\times4},
+    \qquad
+    Y\in\mathbb{R}^{175\times4}.
+\end{equation}
+独立降维使两个日期的潜在坐标系之间不存在预先建立的对应关系，
+因此需要从两个无配对点云中恢复跨日神经流形的结构一致性。
+完整的数据预处理和 movement-onset 检测过程见附录。
+
+center-out task 包含八个 reaching directions，
+因此我们在 GCOT 中设置 $K=8$ 个潜在群组。
+需要强调的是，方向标签在 PCA、群组发现及对齐过程中均不可见，
+仅在模型拟合完成后用于评价。
+我们比较 GCOT 与 WA、SA、ICP 和 CORAL。
+所有方法均只接收无标签的四维神经潜变量，
+不使用 trial 对应关系、跨日神经元对应关系或真实空间变换。
+
+我们采用八簇匹配率、1-NN 和 5-NN 方向迁移准确率以及
+簇中心 nRMSE 评价对齐质量。
+其中，八簇匹配率衡量八个 reaching directions 的群组对应关系是否被正确恢复；
+最近邻准确率衡量对齐后 trial-level 局部邻域的跨日一致性；
+簇中心 nRMSE 则衡量对应行为群组之间的整体几何误差。
+此外，我们使用 symmetric Chamfer distance 作为不依赖方向标签的辅助指标。
+
+\begin{table}[!h]
+    \centering
+    \caption{
+    同猴跨日神经潜在空间对齐结果。
+    $\uparrow$ 表示越高越好，$\downarrow$ 表示越低越好。
+    }
+    \label{tab:cross_day_neural}
+    \begin{tabular}{lcccc}
+        \toprule
+        Method
+        & Matching $\uparrow$
+        & 1-NN $\uparrow$
+        & 5-NN $\uparrow$
+        & nRMSE $\downarrow$ \\
+        \midrule
+        GCOT  & \textbf{1.000} & \textbf{0.621} & \textbf{0.705} & \textbf{0.198} \\
+        WA    & 0.250 & 0.305 & 0.279 & 0.354 \\
+        SA    & 0.250 & 0.289 & 0.316 & 0.343 \\
+        ICP   & 0.250 & 0.116 & 0.116 & 0.821 \\
+        CORAL & 0.250 & 0.121 & 0.121 & 0.819 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+如表~\ref{tab:cross_day_neural} 所示，
+GCOT 在所有评价指标上均取得了最佳结果。
+尤其是，GCOT 完整恢复了八个 reaching directions 的跨日对应关系，
+matching rate 达到 $1.000$，
+而其余方法均仅为 $0.250$。
+与此同时，GCOT 的 1-NN 和 5-NN 方向迁移准确率分别达到
+$0.621$ 和 $0.705$，
+说明其恢复的不仅是群组质心之间的粗粒度排列，
+还包括 trial-level 的局部行为结构。
+GCOT 同时取得最低的簇中心 nRMSE ($0.198$)，
+表明对齐后的跨日群组几何与目标域具有更高的一致性。
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=1\linewidth]{figures/figure2a_dandi.png}
+    \caption{同一猕猴不同记录日期之间的神经潜在空间对齐。
+从左至右依次为 Source、Target 以及 GCOT、WA、SA、ICP 和 CORAL
+对齐后的 Source 表示。
+图中直接展示四维潜变量的前两维；
+颜色表示八个 reaching directions，仅用于事后可视化和评价。}
+    \label{fig:cross_day_neural}
+\end{figure}
+
+图~\ref{fig:cross_day_neural} 进一步展示了这一结果。
+尽管两个日期来自同一只猕猴执行相同的 reaching task，
+不同神经元集合和独立 PCA 使其原始潜在空间具有明显不同的几何布局。
+GCOT 对齐后，八种 reaching directions 的相对结构与 Target 更为一致，
+而其他方法仍存在明显的群组置换或几何偏差。
+这些结果表明，GCOT 能够在不依赖行为标签和跨日神经元对应关系的情况下，
+利用潜在群组结构恢复跨记录日期共享的神经群体表示。
+
+\section{Conclusion}
+\label{sec:conclusion}
+
+本文提出了 Group-Conditioned Optimal Transport (GCOT)，
+用于解决具有潜在群组结构的无监督分布对齐问题。
+不同于直接在完整经验分布之间建立全局对应关系，
+GCOT 通过可学习原型构造软群组概率分布，
+并进一步联合建模群组级 correspondence、
+群组条件下的样本级 transport 以及共享的空间变换，
+从而利用局部结构约束复杂的跨域匹配问题。
+在合成数据以及真实神经表示对齐任务上的实验表明，
+GCOT 能够更加准确地恢复跨域群组对应关系和整体几何结构，
+并在具有多模态或结构歧义的数据分布上表现出稳定的对齐能力。
+
+当前 GCOT 主要考虑由共享正交变换联系的表示空间，
+同时需要预先给定潜在群组数量。
+此外，软群组之间两两传输所带来的计算开销会随群组数量增加。
+未来可以进一步研究非刚性或更一般的跨域变换、
+自动群组结构发现以及更加高效的稀疏或近似传输策略，
+从而将 GCOT 扩展到更大规模和更复杂的分布对齐问题。
+
+
+
+% \label{gen_inst}
+
+% The text must be confined within a rectangle 5.5~inches (33~picas) wide and
+% 9~inches (54~picas) long. The left margin is 1.5~inch (9~picas).
+% Use 10~point type with a vertical spacing of 11~points. Times New Roman is the
+% preferred typeface throughout. Paragraphs are separated by 1/2~line space,
+% with no indentation.
+
+% Paper title is 17~point, in small caps and left-aligned.
+% All pages should start at 1~inch (6~picas) from the top of the page.
+
+% Authors' names are
+% set in boldface, and each name is placed above its corresponding
+% address. The lead author's name is to be listed first, and
+% the co-authors' names are set to follow. Authors sharing the
+% same address can be on the same line.
+
+% Please pay special attention to the instructions in section \ref{others}
+% regarding figures, tables, acknowledgments, and references.
+
+
+% There will be a strict upper limit of 10 pages for the main text of the initial submission, with unlimited additional pages for citations. 
+
+% \section{Headings: first level}
+% \label{headings}
+
+% First level headings are in small caps,
+% flush left and in point size 12. One line space before the first level
+% heading and 1/2~line space after the first level heading.
+
+% \subsection{Headings: second level}
+
+% Second level headings are in small caps,
+% flush left and in point size 10. One line space before the second level
+% heading and 1/2~line space after the second level heading.
+
+% \subsubsection{Headings: third level}
+
+% Third level headings are in small caps,
+% flush left and in point size 10. One line space before the third level
+% heading and 1/2~line space after the third level heading.
+
+% \section{Citations, figures, tables, references}
+% \label{others}
+
+% These instructions apply to everyone, regardless of the formatter being used.
+
+% \subsection{Citations within the text}
+
+% Citations within the text should be based on the \texttt{natbib} package
+% and include the authors' last names and year (with the ``et~al.'' construct
+% for more than two authors). When the authors or the publication are
+% included in the sentence, the citation should not be in parenthesis using \verb|\citet{}| (as
+% in ``See \citet{Hinton06} for more information.''). Otherwise, the citation
+% should be in parenthesis using \verb|\citep{}| (as in ``Deep learning shows promise to make progress
+% towards AI~\citep{Bengio+chapter2007}.'').
+
+% The corresponding references are to be listed in alphabetical order of
+% authors, in the \textsc{References} section. As to the format of the
+% references themselves, any style is acceptable as long as it is used
+% consistently.
+
+% \subsection{Footnotes}
+
+% Indicate footnotes with a number\footnote{Sample of the first footnote} in the
+% text. Place the footnotes at the bottom of the page on which they appear.
+% Precede the footnote with a horizontal rule of 2~inches
+% (12~picas).\footnote{Sample of the second footnote}
+
+% \subsection{Figures}
+
+% All artwork must be neat, clean, and legible. Lines should be dark
+% enough for purposes of reproduction; art work should not be
+% hand-drawn. The figure number and caption always appear after the
+% figure. Place one line space before the figure caption, and one line
+% space after the figure. The figure caption is lower case (except for
+% first word and proper nouns); figures are numbered consecutively.
+
+% Make sure the figure caption does not get separated from the figure.
+% Leave sufficient space to avoid splitting the figure and figure caption.
+
+% You may use color figures.
+% However, it is best for the
+% figure captions and the paper body to make sense if the paper is printed
+% either in black/white or in color.
+% \begin{figure}[h]
+% \begin{center}
+% %\framebox[4.0in]{$\;$}
+% \fbox{\rule[-.5cm]{0cm}{4cm} \rule[-.5cm]{4cm}{0cm}}
+% \end{center}
+% \caption{Sample figure caption.}
+% \end{figure}
+
+% \subsection{Tables}
+
+% All tables must be centered, neat, clean and legible. Do not use hand-drawn
+% tables. The table number and title always appear before the table. See
+% Table~\ref{sample-table}.
+
+% Place one line space before the table title, one line space after the table
+% title, and one line space after the table. The table title must be lower case
+% (except for first word and proper nouns); tables are numbered consecutively.
+
+% \begin{table}[t]
+% \caption{Sample table title}
+% \label{sample-table}
+% \begin{center}
+% \begin{tabular}{ll}
+% \multicolumn{1}{c}{\bf PART}  &\multicolumn{1}{c}{\bf DESCRIPTION}
+% \\ \hline \\
+% Dendrite         &Input terminal \\
+% Axon             &Output terminal \\
+% Soma             &Cell body (contains cell nucleus) \\
+% \end{tabular}
+% \end{center}
+% \end{table}
+
+% \section{Default Notation}
+
+% In an attempt to encourage standardized notation, we have included the
+% notation file from the textbook, \textit{Deep Learning}
+% \cite{goodfellow2016deep} available at
+% \url{https://github.com/goodfeli/dlbook_notation/}.  Use of this style
+% is not required and can be disabled by commenting out
+% \texttt{math\_commands.tex}.
+
+
+% \centerline{\bf Numbers and Arrays}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{p{1in}p{3.25in}}
+% $\displaystyle a$ & A scalar (integer or real)\\
+% $\displaystyle \va$ & A vector\\
+% $\displaystyle \mA$ & A matrix\\
+% $\displaystyle \tA$ & A tensor\\
+% $\displaystyle \mI_n$ & Identity matrix with $n$ rows and $n$ columns\\
+% $\displaystyle \mI$ & Identity matrix with dimensionality implied by context\\
+% $\displaystyle \ve^{(i)}$ & Standard basis vector $[0,\dots,0,1,0,\dots,0]$ with a 1 at position $i$\\
+% $\displaystyle \text{diag}(\va)$ & A square, diagonal matrix with diagonal entries given by $\va$\\
+% $\displaystyle \ra$ & A scalar random variable\\
+% $\displaystyle \rva$ & A vector-valued random variable\\
+% $\displaystyle \rmA$ & A matrix-valued random variable\\
+% \end{tabular}
+% \egroup
+% \vspace{0.25cm}
+
+% \centerline{\bf Sets and Graphs}
+% \bgroup
+% \def\arraystretch{1.5}
+
+% \begin{tabular}{p{1.25in}p{3.25in}}
+% $\displaystyle \sA$ & A set\\
+% $\displaystyle \R$ & The set of real numbers \\
+% $\displaystyle \{0, 1\}$ & The set containing 0 and 1 \\
+% $\displaystyle \{0, 1, \dots, n \}$ & The set of all integers between $0$ and $n$\\
+% $\displaystyle [a, b]$ & The real interval including $a$ and $b$\\
+% $\displaystyle (a, b]$ & The real interval excluding $a$ but including $b$\\
+% $\displaystyle \sA \backslash \sB$ & Set subtraction, i.e., the set containing the elements of $\sA$ that are not in $\sB$\\
+% $\displaystyle \gG$ & A graph\\
+% $\displaystyle \parents_\gG(\ervx_i)$ & The parents of $\ervx_i$ in $\gG$
+% \end{tabular}
+% \vspace{0.25cm}
+
+
+% \centerline{\bf Indexing}
+% \bgroup
+% \def\arraystretch{1.5}
+
+% \begin{tabular}{p{1.25in}p{3.25in}}
+% $\displaystyle \eva_i$ & Element $i$ of vector $\va$, with indexing starting at 1 \\
+% $\displaystyle \eva_{-i}$ & All elements of vector $\va$ except for element $i$ \\
+% $\displaystyle \emA_{i,j}$ & Element $i, j$ of matrix $\mA$ \\
+% $\displaystyle \mA_{i, :}$ & Row $i$ of matrix $\mA$ \\
+% $\displaystyle \mA_{:, i}$ & Column $i$ of matrix $\mA$ \\
+% $\displaystyle \etA_{i, j, k}$ & Element $(i, j, k)$ of a 3-D tensor $\tA$\\
+% $\displaystyle \tA_{:, :, i}$ & 2-D slice of a 3-D tensor\\
+% $\displaystyle \erva_i$ & Element $i$ of the random vector $\rva$ \\
+% \end{tabular}
+% \egroup
+% \vspace{0.25cm}
+
+
+% \centerline{\bf Calculus}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{p{1.25in}p{3.25in}}
+% % NOTE: the [2ex] on the next line adds extra height to that row of the table.
+% % Without that command, the fraction on the first line is too tall and collides
+% % with the fraction on the second line.
+% $\displaystyle\frac{d y} {d x}$ & Derivative of $y$ with respect to $x$\\ [2ex]
+% $\displaystyle \frac{\partial y} {\partial x} $ & Partial derivative of $y$ with respect to $x$ \\
+% $\displaystyle \nabla_\vx y $ & Gradient of $y$ with respect to $\vx$ \\
+% $\displaystyle \nabla_\mX y $ & Matrix derivatives of $y$ with respect to $\mX$ \\
+% $\displaystyle \nabla_\tX y $ & Tensor containing derivatives of $y$ with respect to $\tX$ \\
+% $\displaystyle \frac{\partial f}{\partial \vx} $ & Jacobian matrix $\mJ \in \R^{m\times n}$ of $f: \R^n \rightarrow \R^m$\\
+% $\displaystyle \nabla_\vx^2 f(\vx)\text{ or }\mH( f)(\vx)$ & The Hessian matrix of $f$ at input point $\vx$\\
+% $\displaystyle \int f(\vx) d\vx $ & Definite integral over the entire domain of $\vx$ \\
+% $\displaystyle \int_\sS f(\vx) d\vx$ & Definite integral with respect to $\vx$ over the set $\sS$ \\
+% \end{tabular}
+% \egroup
+% \vspace{0.25cm}
+
+% \centerline{\bf Probability and Information Theory}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{p{1.25in}p{3.25in}}
+% $\displaystyle P(\ra)$ & A probability distribution over a discrete variable\\
+% $\displaystyle p(\ra)$ & A probability distribution over a continuous variable, or over
+% a variable whose type has not been specified\\
+% $\displaystyle \ra \sim P$ & Random variable $\ra$ has distribution $P$\\% so thing on left of \sim should always be a random variable, with name beginning with \r
+% $\displaystyle  \E_{\rx\sim P} [ f(x) ]\text{ or } \E f(x)$ & Expectation of $f(x)$ with respect to $P(\rx)$ \\
+% $\displaystyle \Var(f(x)) $ &  Variance of $f(x)$ under $P(\rx)$ \\
+% $\displaystyle \Cov(f(x),g(x)) $ & Covariance of $f(x)$ and $g(x)$ under $P(\rx)$\\
+% $\displaystyle H(\rx) $ & Shannon entropy of the random variable $\rx$\\
+% $\displaystyle \KL ( P \Vert Q ) $ & Kullback-Leibler divergence of P and Q \\
+% $\displaystyle \mathcal{N} ( \vx ; \vmu , \mSigma)$ & Gaussian distribution %
+% over $\vx$ with mean $\vmu$ and covariance $\mSigma$ \\
+% \end{tabular}
+% \egroup
+% \vspace{0.25cm}
+
+% \centerline{\bf Functions}
+% \bgroup
+% \def\arraystretch{1.5}
+% \begin{tabular}{p{1.25in}p{3.25in}}
+% $\displaystyle f: \sA \rightarrow \sB$ & The function $f$ with domain $\sA$ and range $\sB$\\
+% $\displaystyle f \circ g $ & Composition of the functions $f$ and $g$ \\
+%   $\displaystyle f(\vx ; \vtheta) $ & A function of $\vx$ parametrized by $\vtheta$.
+%   (Sometimes we write $f(\vx)$ and omit the argument $\vtheta$ to lighten notation) \\
+% $\displaystyle \log x$ & Natural logarithm of $x$ \\
+% $\displaystyle \sigma(x)$ & Logistic sigmoid, $\displaystyle \frac{1} {1 + \exp(-x)}$ \\
+% $\displaystyle \zeta(x)$ & Softplus, $\log(1 + \exp(x))$ \\
+% $\displaystyle || \vx ||_p $ & $\normlp$ norm of $\vx$ \\
+% $\displaystyle || \vx || $ & $\normltwo$ norm of $\vx$ \\
+% $\displaystyle x^+$ & Positive part of $x$, i.e., $\max(0,x)$\\
+% $\displaystyle \1_\mathrm{condition}$ & is 1 if the condition is true, 0 otherwise\\
+% \end{tabular}
+% \egroup
+% \vspace{0.25cm}
+
+
+
+% \section{Final instructions}
+% Do not change any aspects of the formatting parameters in the style files.
+% In particular, do not modify the width or length of the rectangle the text
+% should fit into, and do not change font sizes (except perhaps in the
+% \textsc{References} section; see below). Please note that pages should be
+% numbered.
+
+% \section{Preparing PostScript or PDF files}
+
+% Please prepare PostScript or PDF files with paper size ``US Letter'', and
+% not, for example, ``A4''. The -t
+% letter option on dvips will produce US Letter files.
+
+% Consider directly generating PDF files using \verb+pdflatex+
+% (especially if you are a MiKTeX user).
+% PDF figures must be substituted for EPS figures, however.
+
+% Otherwise, please generate your PostScript and PDF files with the following commands:
+% \begin{verbatim}
+% dvips mypaper.dvi -t letter -Ppdf -G0 -o mypaper.ps
+% ps2pdf mypaper.ps mypaper.pdf
+% \end{verbatim}
+
+% \subsection{Margins in LaTeX}
+
+% Most of the margin problems come from figures positioned by hand using
+% \verb+\special+ or other commands. We suggest using the command
+% \verb+\includegraphics+
+% from the graphicx package. Always specify the figure width as a multiple of
+% the line width as in the example below using .eps graphics
+% \begin{verbatim}
+%    \usepackage[dvips]{graphicx} ...
+%    \includegraphics[width=0.8\linewidth]{myfile.eps}
+% \end{verbatim}
+% or % Apr 2009 addition
+% \begin{verbatim}
+%    \usepackage[pdftex]{graphicx} ...
+%    \includegraphics[width=0.8\linewidth]{myfile.pdf}
+% \end{verbatim}
+% for .pdf graphics.
+% See section~4.4 in the graphics bundle documentation (\url{http://www.ctan.org/tex-archive/macros/latex/required/graphics/grfguide.ps})
+
+% A number of width problems arise when LaTeX cannot properly hyphenate a
+% line. Please give LaTeX hyphenation hints using the \verb+\-+ command.
+
+% \subsubsection*{Author Contributions}
+% If you'd like to, you may include  a section for author contributions as is done
+% in many journals. This is optional and at the discretion of the authors.
+
+% \subsubsection*{Acknowledgments}
+% Use unnumbered third level headings for the acknowledgments. All
+% acknowledgments, including those to funding agencies, go at the end of the paper.
+
+
+% \bibliography{iclr2025_conference}
+% \bibliographystyle{iclr2025_conference}
+
+% \appendix
+\appendix
+
+% =========================================================
+\section{GCOT 的详细优化过程}
+\label{app:optimization}
+
+本节沿用第~\ref{sec:gcot} 节中的符号，并进一步给出
+GCOT 的具体优化过程。为避免与正文重复，我们不再重新定义
+软群组分布、群组级传输矩阵 $P$、样本级传输矩阵 $Q_{kl}$
+以及共享正交变换 $R$，而直接从正文中的熵正则化目标出发。
+
+% ---------------------------------------------------------
+\subsection{ADMM 分解}
+\label{app:admm}
+
+正文中的 GCOT 目标同时包含群组级传输、样本级传输以及
+Stiefel 流形上的正交变换。其主要优化困难来自于：
+所有群组对共享同一个正交变换 $R$，从而使不同的局部传输
+子问题相互耦合。
+
+由于目标函数关于不同群组对 $(k,l)$ 具有天然的可分结构，
+我们为每一个群组对引入局部正交变量 $R_{kl}$，
+并使用共享变量 $\widetilde{R}$ 保证所有局部映射最终保持一致：
+\begin{equation}
+    R_{kl}=\widetilde{R},
+    \qquad \forall k,l.
+    \label{eq:app_consensus_constraint}
+\end{equation}
+
+于是，GCOT 的熵正则化问题可以重新写为
+\begin{equation}
+\begin{aligned}
+    \min_{P,\widetilde{R},\{R_{kl},Q_{kl}\}}
+    \quad &
+    \sum_{k,l}
+    \left[
+        P_{kl}C_{kl}(R_{kl},Q_{kl})
+        +
+        \varepsilon_2\mathcal{H}(Q_{kl})
+    \right]
+    +
+    \varepsilon_1\mathcal{H}(P)
+    \\
+    \mathrm{s.t.}
+    \quad &
+    R_{kl}=\widetilde{R},
+    \qquad \forall k,l ,
+\end{aligned}
+\label{eq:app_admm_problem}
+\end{equation}
+其中关于 $P$、$Q_{kl}$ 和 $R_{kl}$ 的原始可行域约束
+为简洁起见未重复写出。
+
+为了便于推导，我们采用 scaled ADMM 形式。
+令 $\Lambda_{kl}$ 表示群组对 $(k,l)$ 对应的缩放对偶变量，
+$\rho>0$ 为共识约束的惩罚参数，则相应的增广拉格朗日函数为
+\begin{equation}
+\begin{aligned}
+    \mathcal{L}_{\rho}
+    =
+    \sum_{k,l}
+    \Big[
+        &
+        P_{kl}C_{kl}(R_{kl},Q_{kl})
+        +
+        \varepsilon_2\mathcal{H}(Q_{kl})
+        \\
+        &+
+        \frac{\rho}{2}
+        \left\|
+            R_{kl}-\widetilde{R}+\Lambda_{kl}
+        \right\|_F^2
+    \Big]
+    +
+    \varepsilon_1\mathcal{H}(P),
+\end{aligned}
+\label{eq:app_augmented_lagrangian}
+\end{equation}
+其中省略了与当前优化变量无关的常数项。
+
+由式~\eqref{eq:app_augmented_lagrangian} 可以看出，
+在固定共享变量后，每一个群组对 $(k,l)$ 的局部变量
+$Q_{kl}$ 和 $R_{kl}$ 都可以独立求解。
+因此，GCOT 的优化可以分为局部样本传输更新、
+局部正交变换更新、群组级传输更新以及全局共识更新。
+
+
+% ---------------------------------------------------------
+\subsection{样本级传输矩阵的更新}
+\label{app:q_update}
+
+固定 $P$ 和 $R_{kl}$ 后，
+与 $Q_{kl}$ 有关的子问题为
+\begin{equation}
+\begin{aligned}
+    Q_{kl}^{(t+1)}
+    =
+    \arg\min_{
+        Q\in
+        \mathcal{U}
+        (\alpha^{(k)},\beta^{(l)})
+    }
+    \quad
+    P_{kl}
+    \langle Q,D_{kl}\rangle
+    +
+    \varepsilon_2
+    \mathcal{H}(Q),
+\end{aligned}
+\label{eq:app_q_problem}
+\end{equation}
+其中距离矩阵 $D_{kl}\in\mathbb{R}^{n\times m}$ 的元素定义为
+\begin{equation}
+    (D_{kl})_{ij}
+    =
+    \left\|
+        R_{kl}x_i-y_j
+    \right\|_2^2.
+    \label{eq:app_distance_matrix}
+\end{equation}
+
+由于熵正则化后的群组级传输满足 $P_{kl}>0$，
+将式~\eqref{eq:app_q_problem} 的目标函数整体除以
+$P_{kl}$ 不改变最优解，因此有
+\begin{equation}
+\begin{aligned}
+    Q_{kl}^{(t+1)}
+    =
+    \arg\min_{
+        Q\in
+        \mathcal{U}
+        (\alpha^{(k)},\beta^{(l)})
+    }
+    \left[
+        \langle Q,D_{kl}\rangle
+        +
+        \frac{\varepsilon_2}{P_{kl}}
+        \mathcal{H}(Q)
+    \right].
+\end{aligned}
+\label{eq:app_q_equivalent}
+\end{equation}
+
+因此，每一个群组对对应一个标准的熵正则化最优传输问题，
+其有效熵正则化系数为
+\begin{equation}
+    \widehat{\varepsilon}_{kl}
+    =
+    \frac{\varepsilon_2}{P_{kl}}.
+    \label{eq:app_effective_entropy}
+\end{equation}
+
+这一结果同时揭示了群组级传输和样本级传输之间的联系：
+当 $P_{kl}$ 较大时，说明两个群组具有较强的对应关系，
+其样本级传输具有较小的有效熵正则化，从而允许得到更加集中的
+细粒度 correspondence；反之，当 $P_{kl}$ 较小时，
+对应的样本级传输更加平滑。
+
+定义 Gibbs 核
+\begin{equation}
+    K_{kl}
+    =
+    \exp
+    \left(
+        -\frac{D_{kl}}
+        {\widehat{\varepsilon}_{kl}}
+    \right),
+    \label{eq:app_gibbs_kernel}
+\end{equation}
+其中指数运算按元素进行。
+熵正则化 OT 的解可以写成
+\begin{equation}
+    Q_{kl}
+    =
+    \operatorname{diag}(u_{kl})
+    K_{kl}
+    \operatorname{diag}(v_{kl}).
+    \label{eq:app_q_solution}
+\end{equation}
+
+相应的 Sinkhorn 缩放迭代为
+\begin{equation}
+    u_{kl}
+    \leftarrow
+    \alpha^{(k)}
+    \oslash
+    (K_{kl}v_{kl}),
+    \label{eq:app_sinkhorn_u}
+\end{equation}
+以及
+\begin{equation}
+    v_{kl}
+    \leftarrow
+    \beta^{(l)}
+    \oslash
+    (K_{kl}^{\top}u_{kl}),
+    \label{eq:app_sinkhorn_v}
+\end{equation}
+其中 $\oslash$ 表示逐元素除法。
+
+与依赖硬聚类的层次最优传输不同，
+这里的边缘概率质量
+$\alpha^{(k)}$ 和 $\beta^{(l)}$
+直接来源于软成员关系，因此不要求群组内部样本服从均匀分布。
+不同样本根据其群组成员权重，在对应的 $Q_{kl}$ 中承担不同的
+概率质量。
+
+
+% ---------------------------------------------------------
+\subsection{局部正交变换的更新}
+\label{app:r_update}
+
+在固定 $Q_{kl}$ 和其他变量后，
+$R_{kl}$ 的局部子问题为
+\begin{equation}
+\begin{aligned}
+    R_{kl}^{(t+1)}
+    =
+    \arg\min_{
+        R\in\mathcal{V}_{d,d}
+    }
+    \quad &
+    P_{kl}C_{kl}(R,Q_{kl})
+    \\
+    &+
+    \frac{\rho}{2}
+    \left\|
+        R-\widetilde{R}+\Lambda_{kl}
+    \right\|_F^2 .
+\end{aligned}
+\label{eq:app_r_problem}
+\end{equation}
+
+利用正交约束 $R^\top R=I$，
+首先展开群组传输代价：
+\begin{equation}
+\begin{aligned}
+    C_{kl}(R,Q_{kl})
+    =
+    \sum_{i,j}
+    Q_{kl}^{ij}
+    \left(
+        \|Rx_i\|_2^2
+        +
+        \|y_j\|_2^2
+        -
+        2y_j^\top Rx_i
+    \right).
+\end{aligned}
+\end{equation}
+
+由于
+\begin{equation}
+    \|Rx_i\|_2^2=\|x_i\|_2^2,
+\end{equation}
+前两项与 $R$ 无关，因此
+式~\eqref{eq:app_r_problem} 可以等价转化为
+\begin{equation}
+    R_{kl}^{(t+1)}
+    =
+    \arg\max_{R^\top R=I}
+    \operatorname{Tr}
+    \left(
+        R^\top M_{kl}
+    \right),
+    \label{eq:app_procrustes}
+\end{equation}
+其中
+\begin{equation}
+    M_{kl}
+    =
+    2P_{kl}
+    YQ_{kl}^{\top}X^{\top}
+    +
+    \rho
+    \left(
+        \widetilde{R}-\Lambda_{kl}
+    \right).
+    \label{eq:app_Mkl}
+\end{equation}
+
+该问题是标准的正交 Procrustes 问题。
+对 $M_{kl}$ 进行奇异值分解：
+\begin{equation}
+    M_{kl}
+    =
+    U_{kl}
+    \Sigma_{kl}
+    V_{kl}^{\top},
+    \label{eq:app_svd_local}
+\end{equation}
+即可得到闭式解
+\begin{equation}
+    \boxed{
+    R_{kl}^{(t+1)}
+    =
+    U_{kl}V_{kl}^{\top}
+    }.
+    \label{eq:app_local_r_solution}
+\end{equation}
+
+因此，每个局部正交映射只需要对一个
+$d\times d$ 矩阵执行一次 SVD。
+同时，各个 $(k,l)$ 之间不存在直接依赖，
+故所有局部更新均可以并行完成。
+
+
+% ---------------------------------------------------------
+\subsection{群组级传输矩阵的更新}
+\label{app:p_update}
+
+固定所有局部传输计划和正交映射后，
+定义当前群组代价矩阵
+\begin{equation}
+    G_{kl}
+    =
+    C_{kl}(R_{kl},Q_{kl}).
+    \label{eq:app_group_cost_matrix}
+\end{equation}
+
+于是，$P$ 的优化退化为
+\begin{equation}
+    P^{(t+1)}
+    =
+    \arg\min_{
+        P\in\mathcal{B}_{K}
+    }
+    \left[
+        \langle P,G\rangle
+        +
+        \varepsilon_1\mathcal{H}(P)
+    \right].
+    \label{eq:app_p_problem}
+\end{equation}
+
+式~\eqref{eq:app_p_problem}
+同样是一个熵正则化最优传输问题。
+定义
+\begin{equation}
+    K_P
+    =
+    \exp
+    \left(
+        -\frac{G}{\varepsilon_1}
+    \right),
+\end{equation}
+则
+\begin{equation}
+    P
+    =
+    \operatorname{diag}(u_P)
+    K_P
+    \operatorname{diag}(v_P).
+\end{equation}
+
+由于群组级传输采用均匀边缘质量，
+其 Sinkhorn 更新为
+\begin{equation}
+    u_P
+    \leftarrow
+    \frac{\mathbf{1}_K/K}
+    {K_Pv_P},
+\end{equation}
+以及
+\begin{equation}
+    v_P
+    \leftarrow
+    \frac{\mathbf{1}_K/K}
+    {K_P^{\top}u_P}.
+\end{equation}
+
+最终得到的 $P$ 满足
+\begin{equation}
+    P\mathbf{1}_K
+    =
+    \frac{\mathbf{1}_K}{K},
+    \qquad
+    P^\top\mathbf{1}_K
+    =
+    \frac{\mathbf{1}_K}{K},
+\end{equation}
+并以连续概率质量描述不同潜在群组之间的对应强度。
+
+
+% ---------------------------------------------------------
+\subsection{全局共识变换与对偶变量更新}
+\label{app:consensus_update}
+
+完成所有局部 $R_{kl}$ 的更新后，
+共享映射 $\widetilde{R}$ 通过最小化局部共识误差得到：
+\begin{equation}
+\begin{aligned}
+    \widetilde{R}^{(t+1)}
+    =
+    \arg\min_{
+        \widetilde{R}
+        \in\mathcal{V}_{d,d}
+    }
+    \sum_{k,l}
+    \left\|
+        R_{kl}^{(t+1)}
+        -
+        \widetilde{R}
+        +
+        \Lambda_{kl}^{(t)}
+    \right\|_F^2.
+\end{aligned}
+\label{eq:app_consensus_problem}
+\end{equation}
+
+同样利用正交约束，
+该问题可写成
+\begin{equation}
+    \widetilde{R}^{(t+1)}
+    =
+    \arg\max_{
+        \widetilde{R}^{\top}\widetilde{R}=I
+    }
+    \operatorname{Tr}
+    \left(
+        \widetilde{R}^{\top}
+        M_{\mathrm{con}}
+    \right),
+\end{equation}
+其中
+\begin{equation}
+    M_{\mathrm{con}}
+    =
+    \sum_{k,l}
+    \left(
+        R_{kl}^{(t+1)}
+        +
+        \Lambda_{kl}^{(t)}
+    \right).
+\end{equation}
+
+令
+\begin{equation}
+    M_{\mathrm{con}}
+    =
+    U\Sigma V^\top,
+\end{equation}
+则共享映射更新为
+\begin{equation}
+    \boxed{
+    \widetilde{R}^{(t+1)}
+    =
+    UV^\top
+    }.
+    \label{eq:app_global_r_solution}
+\end{equation}
+
+最后，对偶变量按照
+\begin{equation}
+    \Lambda_{kl}^{(t+1)}
+    =
+    \Lambda_{kl}^{(t)}
+    +
+    R_{kl}^{(t+1)}
+    -
+    \widetilde{R}^{(t+1)}
+    \label{eq:app_dual_update}
+\end{equation}
+进行更新。
+
+随着 ADMM 迭代进行，
+局部映射逐渐满足
+\begin{equation}
+    R_{kl}
+    \approx
+    \widetilde{R},
+\end{equation}
+从而得到一个能够同时解释所有群组局部 correspondence 的
+共享全局正交变换。
+
+
+% ---------------------------------------------------------
+\subsection{完整优化算法}
+\label{app:complete_algorithm}
+
+算法~\ref{alg:gcot} 总结了上述过程。
+按照层次化 Wasserstein 对齐中的分布式优化思想，
+我们首先更新局部 $R_{kl}$ 和 $Q_{kl}$，
+随后再利用已经得到的局部匹配代价更新群组级 correspondence
+$P$，从而降低早期随机初始化对群组对应关系的影响。
+
+\begin{algorithm}[t]
+\caption{Group-Conditioned Optimal Transport 的优化过程}
+\label{alg:gcot}
+\begin{algorithmic}[1]
+
+\REQUIRE
+软群组质量
+$\{\alpha^{(k)}\}_{k=1}^{K}$、
+$\{\beta^{(l)}\}_{l=1}^{K}$；
+数据表示 $X,Y$；
+正则参数 $\varepsilon_1,\varepsilon_2$；
+ADMM 参数 $\rho$
+
+\STATE 初始化
+$\widetilde{R}\in\mathcal{V}_{d,d}$，
+$P_{kl}=1/K^2$，
+$\Lambda_{kl}=0$
+
+\WHILE{未收敛}
+
+    \FORALL{群组对 $(k,l)$，并行执行}
+
+        \STATE 初始化或使用上一轮结果 warm-start $Q_{kl}$
+
+        \REPEAT
+
+            \STATE
+            $M_{kl}
+            \leftarrow
+            2P_{kl}
+            YQ_{kl}^{\top}X^{\top}
+            +
+            \rho
+            (\widetilde{R}-\Lambda_{kl})$
+
+            \STATE
+            $R_{kl}
+            \leftarrow
+            \textsc{StiefelAlign}(M_{kl})$
+
+            \STATE
+            $(D_{kl})_{ij}
+            \leftarrow
+            \|R_{kl}x_i-y_j\|_2^2$
+
+            \STATE
+            $Q_{kl}
+            \leftarrow
+            \textsc{Sinkhorn}
+            \left(
+                \alpha^{(k)},
+                \beta^{(l)},
+                D_{kl},
+                \varepsilon_2/P_{kl}
+            \right)$
+
+        \UNTIL{局部变量收敛}
+
+    \ENDFOR
+
+    \STATE
+    $G_{kl}
+    \leftarrow
+    C_{kl}(R_{kl},Q_{kl}),
+    \ \forall k,l$
+
+    \STATE
+    $P
+    \leftarrow
+    \textsc{Sinkhorn}
+    \left(
+        \mathbf{1}_K/K,
+        \mathbf{1}_K/K,
+        G,
+        \varepsilon_1
+    \right)$
+
+    \STATE
+    $\widetilde{R}
+    \leftarrow
+    \textsc{StiefelAlign}
+    \left(
+        \sum_{k,l}
+        (R_{kl}+\Lambda_{kl})
+    \right)$
+
+    \STATE
+    $\Lambda_{kl}
+    \leftarrow
+    \Lambda_{kl}
+    +
+    R_{kl}
+    -
+    \widetilde{R},
+    \quad\forall k,l$
+
+\ENDWHILE
+
+\RETURN
+$P,\{Q_{kl}\},\widetilde{R}$
+
+\end{algorithmic}
+\end{algorithm}
+
+其中，
+$\textsc{StiefelAlign}(M)$
+通过
+\begin{equation}
+    M=U\Sigma V^\top
+\end{equation}
+计算奇异值分解，并返回
+\begin{equation}
+    UV^\top.
+\end{equation}
+$\textsc{Sinkhorn}$ 表示具有给定边缘概率质量的标准
+熵正则化最优传输求解过程。
+
+
+% =========================================================
+\section{进一步的理论分析}
+\label{app:theory}
+
+本节补充正文中的理论结果。
+为便于分析，我们沿用标准简化假设：
+不同群组具有相同的样本数量 $n$，
+且真实群组对应关系为
+\begin{equation}
+    P^\star
+    =
+    \frac{1}{K}I_K.
+\end{equation}
+同时假设各群组具有严格的低秩结构，
+跨域空间变换为正交变换。
+
+需要指出的是，以下内容对应现有理论结果的详细证明思路。
+严格的完整证明依赖于 Wasserstein 有限样本集中界以及
+Procrustes 扰动定理，正文所依据的原始 GCOT 工作将这些
+完整证明置于其补充材料中。
+
+
+% ---------------------------------------------------------
+\subsection{群组对应关系的可辨识性}
+\label{app:correspondence}
+
+对于群组对 $(i,j)$，
+定义其最小传输代价为
+\begin{equation}
+    C_{ij}^{\star}
+    :=
+    \min_{
+        R\in\mathcal{V}_{d,d},
+        \,
+        Q_{ij}
+        \in
+        \mathcal{U}
+        (\alpha^{(i)},\beta^{(j)})
+    }
+    C_{ij}(R,Q_{ij}).
+    \label{eq:app_minimum_group_cost}
+\end{equation}
+
+正文中的 correspondence disambiguity 结果指出：
+若所有群组均严格低秩，
+且群组的内在维度满足
+$d_{x,i},d_{y,j}>4$，
+则当任意 $i\neq j$ 均满足
+\begin{equation}
+\begin{aligned}
+    C_{ij}^{\star}
+    +
+    C_{ji}^{\star}
+    -
+    C_{ii}^{\star}
+    -
+    C_{jj}^{\star}
+    >
+    &
+    B_{x,i}(\epsilon)
+    +
+    B_{y,i}(\epsilon)
+    \\
+    &
+    +
+    B_{x,j}(\epsilon)
+    +
+    B_{y,j}(\epsilon),
+\end{aligned}
+\label{eq:app_disambiguity_condition}
+\end{equation}
+GCOT 以至少 $1-\epsilon$ 的概率恢复唯一的真实群组对应
+$P^\star=I_K/K$。
+
+其中有限样本误差项为
+\begin{equation}
+    B_{z,k}(\epsilon)
+    =
+    c_{z,k}
+    n^{-2/d_{z,k}}
+    +
+    \sqrt{
+        \frac{\log(1/\epsilon)}
+        {2n}
+    },
+    \label{eq:app_finite_sample_bound}
+\end{equation}
+且
+\begin{equation}
+    c_{z,k}
+    =
+    729
+    \left(
+        2+
+        \frac{
+            1
+        }{
+            2\cdot
+            3^{d_{z,k}/2-1}
+        }
+    \right).
+\end{equation}
+
+\paragraph{证明思路.}
+该结果可以分为理想总体情形和有限样本情形两个部分。
+
+首先考虑所有群组传输代价均能够被精确计算的理想情形。
+真实 correspondence 对应于 Birkhoff 多面体中的对角解
+$P^\star=I_K/K$。
+对于任意两个不同群组 $i$ 和 $j$，
+若将正确的对应 $(i,i)$ 和 $(j,j)$ 交换为
+$(i,j)$ 与 $(j,i)$，
+其代价变化为
+\begin{equation}
+    \Delta_{ij}
+    =
+    C_{ij}^{\star}
+    +
+    C_{ji}^{\star}
+    -
+    C_{ii}^{\star}
+    -
+    C_{jj}^{\star}.
+    \label{eq:app_cost_margin}
+\end{equation}
+
+因此，一个基本的 correspondence 可辨识条件为
+\begin{equation}
+    \Delta_{ij}>0,
+    \qquad
+    \forall i\neq j,
+\end{equation}
+即任意错误交换的总代价都应严格高于正确的对角匹配。
+$\Delta_{ij}$ 因而可以理解为正确群组对应与错误群组对应之间的
+\emph{cost margin}。
+
+然而，在实际情况下，
+$C_{ij}^{\star}$ 是根据有限样本经验分布计算得到的。
+经验 Wasserstein 距离与真实总体 Wasserstein 距离之间存在
+统计估计误差，而这一误差的大小与样本数量 $n$
+以及群组的内在维度 $d_{z,k}$ 有关。
+对每一个相关群组应用 $2$-Wasserstein 距离的有限样本集中界，
+即可分别得到
+$B_{x,i}$、$B_{y,i}$、$B_{x,j}$ 和 $B_{y,j}$。
+
+因此，只要总体 correspondence margin
+$\Delta_{ij}$ 大于上述四项可能产生的累计有限样本扰动，
+经验代价矩阵的扰动就不足以改变正确对应关系的最优性，
+从而以至少 $1-\epsilon$ 的概率恢复
+$P^\star=I_K/K$。
+
+该条件同时揭示了样本量和数据维度对群组匹配的影响：
+随着 $n$ 增大，有限样本误差逐渐减小；
+而较大的内在维度会使
+$n^{-2/d}$ 衰减变慢，因此需要更多样本才能稳定地区分
+正确与错误的群组 correspondence。
+
+
+% ---------------------------------------------------------
+\subsection{全局对齐的扰动界}
+\label{app:alignment_perturbation}
+
+即使群组对应关系能够被正确恢复，
+最终正交映射的质量仍然取决于两个数据域内部几何结构之间的
+一致程度。
+
+在真实群组 correspondence 已恢复的条件下，
+定义聚合表示
+\begin{equation}
+    X_{\mathrm{agg}}
+    =
+    [
+        X_1Q_{11},
+        X_2Q_{22},
+        \ldots,
+        X_KQ_{KK}
+    ],
+\end{equation}
+以及
+\begin{equation}
+    Y_{\mathrm{agg}}
+    =
+    [
+        Y_1,
+        Y_2,
+        \ldots,
+        Y_K
+    ].
+\end{equation}
+
+定义全局结构失真
+\begin{equation}
+    \epsilon_{\mathrm{str}}
+    :=
+    \left\|
+        Y_{\mathrm{agg}}^{\top}
+        Y_{\mathrm{agg}}
+        -
+        X_{\mathrm{agg}}^{\top}
+        X_{\mathrm{agg}}
+    \right\|_F.
+    \label{eq:app_global_distortion}
+\end{equation}
+
+若前述 correspondence 可辨识条件成立，
+$X_{\mathrm{agg}}$ 具有满行秩，且满足
+\begin{equation}
+    \epsilon_{\mathrm{str}}
+    \left\|
+        X_{\mathrm{agg}}^{\dagger}
+    \right\|
+    \leq
+    \frac{1}{\sqrt{2}}
+    \left(
+        \left\|X_{\mathrm{agg}}\right\|
+        \left\|X_{\mathrm{agg}}^{\dagger}\right\|
+    \right)^{-1/2},
+    \label{eq:app_perturbation_condition}
+\end{equation}
+则 GCOT 的最优对齐目标满足
+\begin{equation}
+\begin{aligned}
+    &
+    \min_{
+        P\in\mathcal{B}_K,\,
+        R\in\mathcal{V}_{d,d}
+    }
+    \sum_{i,j}
+    P_{ij}
+    C_{ij}(R,Q_{ij})
+    \\
+    &\qquad\leq
+    \left(
+        \left\|X_{\mathrm{agg}}\right\|
+        \left\|X_{\mathrm{agg}}^{\dagger}\right\|
+        +2
+    \right)^2
+    \left\|X_{\mathrm{agg}}^{\dagger}\right\|^2
+    \epsilon_{\mathrm{str}}^2
+    +
+    D,
+\end{aligned}
+\label{eq:app_alignment_bound}
+\end{equation}
+其中 $X_{\mathrm{agg}}^{\dagger}$ 表示 Moore--Penrose
+伪逆，而 $D$ 为由样本分布和传输计划决定的数据相关常数。
+
+按照原 GCOT 理论中的记号，
+该常数可以写为
+\begin{equation}
+\begin{aligned}
+    D
+    =
+    \sum_{i=1}^{K}
+    \operatorname{Tr}
+    \Bigg[
+        &
+        X_i
+        \left(
+            \frac{1}{n}
+            Q_{ii}Q_{ii}^{\top}
+            -
+            I
+        \right)
+        X_i^{\top}
+        \\
+        &+
+        \left(
+            \frac{1}{n}-1
+        \right)
+        Y_iY_i^{\top}
+    \Bigg].
+\end{aligned}
+\label{eq:app_D_constant}
+\end{equation}
+
+\paragraph{证明思路.}
+在群组 correspondence 已经被正确恢复的情况下，
+群组级 permutation 不再是主要的不确定性，
+GCOT 可以被转化为聚合表示之间的正交 Procrustes 对齐问题。
+
+式~\eqref{eq:app_global_distortion}
+比较的是两个聚合表示的 Gram 矩阵。
+若
+\begin{equation}
+    Y_{\mathrm{agg}}^\top
+    Y_{\mathrm{agg}}
+    \approx
+    X_{\mathrm{agg}}^\top
+    X_{\mathrm{agg}},
+\end{equation}
+则意味着两个数据域中的样本内积关系近似一致，
+相应的距离、夹角以及跨群组几何关系也具有较小变化。
+因此，一个共享正交变换能够较好地解释两个域之间的差异。
+
+通过将经典 Frobenius 范数下的 Procrustes 扰动分析
+扩展到 GCOT 的层次 Wasserstein 目标，
+可以将最终对齐误差表示为结构失真
+$\epsilon_{\mathrm{str}}$
+以及
+$X_{\mathrm{agg}}$
+条件数的函数。
+其中
+\begin{equation}
+    \left\|X_{\mathrm{agg}}\right\|
+    \left\|X_{\mathrm{agg}}^\dagger\right\|
+\end{equation}
+刻画聚合表示的条件性。
+当数据几何结构保持良好且
+$X_{\mathrm{agg}}$
+具有较好的条件数时，
+较小的 Gram 矩阵扰动对应较小的最终对齐误差。
+
+因此，群组 correspondence 的正确性只是成功对齐的第一个条件；
+即使 $P$ 被完全正确恢复，
+如果两个域之间仍具有较大的结构失真，
+单一正交映射也无法实现准确的跨域对齐。
+
+
+% ---------------------------------------------------------
+\subsection{结构失真的角度与谱分解}
+\label{app:structure_shift}
+
+为了进一步理解
+$\epsilon_{\mathrm{str}}$
+的来源，可以将全局失真分解到群组对层面。
+
+对于对应群组，考虑奇异值分解
+\begin{equation}
+    X_iQ_{ii}
+    =
+    J_i
+    \Sigma_{x,i}
+    V^\top,
+    \qquad
+    Y_i
+    =
+    K_i
+    \Sigma_{y,i}
+    V^\top.
+\end{equation}
+
+群组 $i$ 和 $j$ 对全局失真的贡献可以表示为
+\begin{equation}
+\begin{aligned}
+    \epsilon_{ij}
+    &:=
+    \left\|
+        Y_i^\top Y_j
+        -
+        Q_{ii}^{\top}
+        X_i^\top X_j
+        Q_{jj}
+    \right\|_F
+    \\
+    &=
+    \left\|
+        \Sigma_{y,i}
+        K_i^\top K_j
+        \Sigma_{y,j}
+        -
+        \Sigma_{x,i}
+        J_i^\top J_j
+        \Sigma_{x,j}
+    \right\|_F.
+\end{aligned}
+\label{eq:app_pairwise_distortion}
+\end{equation}
+
+从式~\eqref{eq:app_pairwise_distortion}
+可以看出，跨域结构失真主要包含两个来源。
+
+第一类为 \emph{angular shift}。
+矩阵
+\begin{equation}
+    J_i^\top J_j
+    \qquad\text{和}\qquad
+    K_i^\top K_j
+\end{equation}
+描述不同群组子空间之间的相对方向关系，
+其差异对应于两个数据域中 principal angles 的变化。
+当这些主角度关系发生明显改变时，
+即使各个群组本身具有相似的局部结构，
+一个共享正交映射仍难以同时对齐所有群组。
+
+第二类为 \emph{spectral shift}。
+奇异值矩阵
+\begin{equation}
+    \Sigma_{x,i}
+    \qquad\text{和}\qquad
+    \Sigma_{y,i}
+\end{equation}
+刻画相应群组内部不同方向上的能量或尺度分布。
+如果两个域中对应群组具有明显不同的奇异值谱，
+则其内部几何形态本身已经发生变化，
+同样会增加正交对齐的误差。
+
+因此，GCOT 的可对齐性不仅取决于是否能够正确识别群组对应关系，
+还取决于群组之间的相对角度结构和群组内部的谱结构
+在不同数据域之间是否能够得到较好保持。
+
+
+% ---------------------------------------------------------
+\subsection{无信息对齐条件}
+\label{app:uninformative_alignment}
+
+进一步地，群组的整体子空间配置也会影响层次结构
+能够为分布对齐提供多少额外信息。
+
+考虑一对群组 $X_i$ 和 $Y_j$，
+并假设其样本级传输矩阵 $Q_{ij}$ 已知。
+对矩阵
+\begin{equation}
+    Y_jQ_{ij}^{\top}X_i^\top
+\end{equation}
+进行奇异值分解，
+记与非零奇异值对应的左右奇异子空间为
+$\widetilde{J}$ 和 $\widetilde{K}$。
+
+若存在额外的几何方向信息
+$J'$ 和 $K'$，
+定义受到该先验方向约束的正交变换集合
+\begin{equation}
+    \mathcal{T}(J',K')
+    :=
+    \left\{
+        R\in\mathcal{V}_{d,d}
+        :
+        RK'=J'
+    \right\}.
+    \label{eq:app_constrained_transformation}
+\end{equation}
+
+则有
+\begin{equation}
+    \min_{
+        R\in\mathcal{T}(J',K')
+    }
+    C_{ij}(R)
+    \geq
+    \min_{
+        R\in\mathcal{V}_{d,d}
+    }
+    C_{ij}(R).
+    \label{eq:app_uninformative}
+\end{equation}
+
+当先验几何方向与当前群组自身的内在子空间关系满足
+\begin{equation}
+    \left\langle
+        \widetilde{J},J'
+    \right\rangle
+    =
+    \left\langle
+        \widetilde{K},K'
+    \right\rangle,
+    \label{eq:app_equal_angle}
+\end{equation}
+式~\eqref{eq:app_uninformative} 取等号。
+
+这意味着，如果额外提供的群组几何关系与当前局部结构没有产生
+新的判别信息，那么加入这些约束并不会改善最优对齐代价。
+一个典型的极端情况是所有群组对应的子空间呈等间隔
+或近似相互正交排列。此时，各个方向之间高度对称，
+其他群组提供的 angular information 无法进一步帮助
+区分当前群组 correspondence，因此构成层次化分布对齐的
+一种最困难情形。
+
+这一结果也解释了为什么高维空间中的结构化对齐可能更加困难：
+随着环境维度升高，不同低维子空间更容易表现出近似正交关系，
+从而使可用于消除 correspondence 歧义的几何信息减少。
+
+
+% =========================================================
+\section{计算复杂度分析}
+\label{app:complexity}
+
+本节分析 GCOT 的主要计算和存储开销。
+由于本文采用软群组，每个群组并非只包含一个离散样本子集，
+而是共享完整的数据支撑集，仅通过不同概率质量区分群组。
+因此，其复杂度与基于硬聚类的层次 OT 略有不同。
+
+设两个数据域分别包含 $n$ 和 $m$ 个样本，
+表示维度为 $d$，
+潜在群组数量为 $K$。
+记样本级 Sinkhorn 的平均迭代次数为 $L_Q$，
+群组级 Sinkhorn 的平均迭代次数为 $L_P$。
+
+\paragraph{样本级最优传输.}
+对于单个群组对 $(k,l)$，
+传输矩阵 $Q_{kl}$ 的大小为 $n\times m$。
+构建其样本距离矩阵需要计算
+\begin{equation}
+    \|R_{kl}x_i-y_j\|_2^2,
+\end{equation}
+其计算复杂度约为
+\begin{equation}
+    \mathcal{O}(dnm).
+\end{equation}
+
+一次 Sinkhorn 缩放主要包含
+$K_{kl}v$ 和 $K_{kl}^{\top}u$
+两个矩阵--向量乘法，
+其复杂度为
+\begin{equation}
+    \mathcal{O}(nm).
+\end{equation}
+
+因此，一个群组对的样本级传输开销约为
+\begin{equation}
+    \mathcal{O}
+    \left(
+        dnm
+        +
+        L_Qnm
+    \right).
+\end{equation}
+
+共有 $K^2$ 个候选群组对，
+故所有样本级传输的总复杂度为
+\begin{equation}
+    \mathcal{O}
+    \left[
+        K^2
+        \left(
+            dnm
+            +
+            L_Qnm
+        \right)
+    \right].
+    \label{eq:app_q_complexity}
+\end{equation}
+
+\paragraph{局部正交变换.}
+每个 $R_{kl}$ 的更新需要构造一个
+$d\times d$ 的矩阵并执行 SVD。
+忽略交叉协方差矩阵构造中已经包含在样本匹配部分的计算后，
+其主要 SVD 开销为
+\begin{equation}
+    \mathcal{O}(d^3).
+\end{equation}
+因此全部局部 Stiefel 更新为
+\begin{equation}
+    \mathcal{O}
+    \left(
+        K^2d^3
+    \right).
+    \label{eq:app_r_complexity}
+\end{equation}
+
+\paragraph{群组级最优传输.}
+群组级成本矩阵 $G$ 和传输矩阵 $P$ 的大小均为
+$K\times K$。
+一次群组级 Sinkhorn 迭代的复杂度为
+$\mathcal{O}(K^2)$，
+因此总开销约为
+\begin{equation}
+    \mathcal{O}
+    \left(
+        L_PK^2
+    \right).
+    \label{eq:app_p_complexity}
+\end{equation}
+
+\paragraph{总体计算复杂度.}
+因此，在不考虑并行加速的情况下，
+GCOT 一次外层迭代的主要计算复杂度可以写为
+\begin{equation}
+\boxed{
+    \mathcal{O}
+    \left[
+        K^2
+        \left(
+            dnm
+            +
+            L_Qnm
+            +
+            d^3
+        \right)
+        +
+        L_PK^2
+    \right]
+}.
+\label{eq:app_total_complexity}
+\end{equation}
+
+通常情况下 $K\ll n,m$，
+因此主要开销来自 $K^2$ 个样本级 transport problems。
+
+值得注意的是，各群组对的
+$Q_{kl}$ 和 $R_{kl}$
+在给定当前共享变量后可以完全独立更新。
+因此，虽然式~\eqref{eq:app_total_complexity}
+描述的是总计算量，
+实际 wall-clock time 可以通过 GPU batch、
+多 GPU 或多进程并行显著降低。
+
+\paragraph{空间复杂度.}
+如果显式保存全部 $K^2$ 个样本级传输矩阵，
+则理论上的主要内存需求为
+\begin{equation}
+    \mathcal{O}
+    \left(
+        K^2nm
+    \right).
+    \label{eq:app_memory}
+\end{equation}
+
+对于较大的数据集，
+实现时可以按群组对分批求解或仅保留当前活跃的 transport
+matrices，从而避免同时存储全部 $Q_{kl}$。
+群组级矩阵 $P$ 本身仅需要
+$\mathcal{O}(K^2)$ 的额外空间。
+
+
+% =========================================================
+\section{补充说明：GCOT 与硬群组层次对齐的计算差异}
+\label{app:soft_vs_hard_complexity}
+
+硬群组层次对齐通常将不同样本分割为互不重叠的子集，
+因此单个内部传输问题仅作用于对应群组内的样本。
+相反，GCOT 的软群组经验分布共享完整样本支撑集：
+每个样本均可以通过非零成员权重参与多个潜在群组。
+
+这一设计保留了群组边界的不确定性，
+但也意味着朴素实现中每个
+$Q_{kl}$ 都可能具有 $n\times m$ 的大小。
+因此，GCOT 的计算代价随 $K^2$ 增长，
+这也解释了为什么群组数量 $K$ 不宜无限增大。
+
+另一方面，群组级传输矩阵 $P$ 会为不同群组对分配不同的
+correspondence mass。
+在实际计算中，大量弱对应群组通常具有较小的 $P_{kl}$。
+这为进一步设计稀疏化、筛选或近似 transport solver
+提供了可能，但本文不依赖这些额外近似，
+所有实验均基于正文定义的完整 GCOT 目标。
+
+
+\end{document}
