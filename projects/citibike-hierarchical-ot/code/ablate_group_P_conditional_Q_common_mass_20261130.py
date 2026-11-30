@@ -113,7 +113,7 @@ def fixed_snapshot(raw,prior):
     I=np.flatnonzero(aall>0)
     J=np.flatnonzero(ball>0)
     a=aall[I];b=ball[J]
-    assert int(a.sum())==int(b.sum())==prior["actual_served_bikes"]
+    assert int(a.sum())==int(b.sum())==prior["actual_served_bikes_under_policy"]
     assert len(I)==prior["source_stations"] and len(J)==prior["demand_stations"]
     lat=np.array([r["lat"] for r in loc])
     lon=np.array([r["lon"] for r in loc])
