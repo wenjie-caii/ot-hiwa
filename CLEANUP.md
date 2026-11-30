@@ -412,3 +412,8 @@ Original snapshot: [archive/pre-cleanup-20261130](https://github.com/wenjie-caii
 - `System/Reports/` → `docs/history/`
 - Updated all 15 retained DANDI workflow files and primary navigation. Git object audit: no missing files; algorithms, tests, paper sources and recorded results unchanged by these moves. Eight primary navigation files passed relative-link existence checks. Historical path references, indirect dependencies and runtime tests are not exhaustively verified. Hyser internal layout and shared `experiments/results/` are intentionally unchanged in this migration to avoid breaking working-directory based scripts.
 - [Pre-restructure snapshot](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-restructure-20261130).
+
+
+## Paper and Swarm cleanup
+
+Removed 17 files from `papers/` and `.swarm/` on request. No original HiWA paper PDF was present in the current repository. [Pre-cleanup paper snapshot](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-paper-cleanup-20261130/papers). Experiment reports outside papers and all research code/results were retained.

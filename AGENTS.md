@@ -31,5 +31,5 @@ Use judgment rather than rigid checklists. Read only the files relevant to the t
 ## File organization
 
 - Algorithms: `src/`; dataset-specific experiments: `experiments/<dataset>/`; common evidence: `experiments/results/`.
-- Research notes and history: `docs/`; papers and LaTeX: `papers/` and `papers/source/`; tests: `tests/`.
+- Research notes and history: `docs/`; tests: `tests/`.
 - Repository-specific skills may live in `.agents/skills/`, but no skill may block a user-authorized research task.

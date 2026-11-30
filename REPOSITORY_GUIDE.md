@@ -20,7 +20,6 @@ evidence.
 | Full project progression and claim boundaries | `docs/research/OT-HiWA项目进度总览_从零理解_2026-08-07.md` |
 | Mathematical contract and Panoptic protocol | `docs/research/GC-HiWA_v2_数学合同、适用性诊断与Panoptic验证_2026-07-23.md` |
 | Repository layout and reproducibility commands | `docs/GC-HiWA_v2_仓库说明与复现指南.md` |
-| Final manuscript sources and PDFs | `papers/source/GC-HiWA_v2_最终论文/` |
 | Recorded numerical outputs | `experiments/results/` |
 
 ## Reproduce the checked software path
