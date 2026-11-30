@@ -25,10 +25,10 @@ jobs:
         run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8"
       - name: EXACT deterministic seed-42 replay and 16 local Q plots
         run: |
-          python -u projects/dandi-000138-hiwa-4d/code/plot_reconstructed_hard_soft_PQ.py \
-            --clusters projects/dandi-000138-hiwa-4d/results/clustering/clustered_4d.npz \
-            --archive projects/dandi-000138-hiwa-4d/results/strict_unsupervised_hard_soft/STRICT_UNSUPERVISED_RESULTS.json \
-            --output projects/dandi-000138-hiwa-4d/results/strict_unsupervised_PQ_visualizations \
+          python -u experiments/dandi/code/plot_reconstructed_hard_soft_PQ.py \
+            --clusters experiments/dandi/results/clustering/clustered_4d.npz \
+            --archive experiments/dandi/results/strict_unsupervised_hard_soft/STRICT_UNSUPERVISED_RESULTS.json \
+            --output experiments/dandi/results/strict_unsupervised_PQ_visualizations \
             --seed 42 --outer 500 --inner 20 --sample-sinkhorn 45 \
             --group-sinkhorn 200 --mu .05 --epsilon-group .2 --epsilon-sample .1
       - name: Check actual P Q provenance and 160x160 mass, true source/target ids
@@ -37,7 +37,7 @@ jobs:
           import json
           from pathlib import Path
           import numpy as np
-          p=Path('projects/dandi-000138-hiwa-4d/results/strict_unsupervised_PQ_visualizations')
+          p=Path('experiments/dandi/results/strict_unsupervised_PQ_visualizations')
           m=json.loads((p/'VISUALIZATION_AUDIT.json').read_text())
           assert m['actual_data'] and m['original_solver_code_unchanged']
           assert m['source_training_labels_independent_of_target']
@@ -63,7 +63,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- projects/dandi-000138-hiwa-4d/results/strict_unsupervised_PQ_visualizations
+          git add -- experiments/dandi/results/strict_unsupervised_PQ_visualizations
           git diff --cached --stat
           if ! git diff --cached --quiet; then
             git commit -m 'Publish exact unpaired Hard Soft 160x160 P-Q transport heatmaps, Sankey and linked real points'
@@ -74,5 +74,5 @@ jobs:
         if: always()
         with:
           name: DANDI138-real-unsupervised-Hard-Soft-PQ-figures
-          path: projects/dandi-000138-hiwa-4d/results/strict_unsupervised_PQ_visualizations
+          path: experiments/dandi/results/strict_unsupervised_PQ_visualizations
           if-no-files-found: warn

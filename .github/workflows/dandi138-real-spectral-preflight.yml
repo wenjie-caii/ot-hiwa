@@ -24,18 +24,18 @@ jobs:
       - run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8"
       - name: Select 4D covariance orientation on train-only marginals and postfit score against original 3500 test movement
         run: |
-          python -u projects/dandi-000138-hiwa-4d/code/preflight_real_spectral_orientation.py \
-            --clusters projects/dandi-000138-hiwa-4d/results/clustering/clustered_4d.npz \
-            --archive projects/dandi-000138-hiwa-4d/results/strict_unsupervised_hard_soft/STRICT_UNSUPERVISED_RESULTS.json \
-            --clustering-report projects/dandi-000138-hiwa-4d/results/clustering/clustering_report.json \
-            --preflight projects/dandi-000138-hiwa-4d/results/phase1_preflight/PREFLIGHT_DATA_AND_EVALUATION_AUDIT.json \
-            --output projects/dandi-000138-hiwa-4d/results/phase1_real_spectral_control
+          python -u experiments/dandi/code/preflight_real_spectral_orientation.py \
+            --clusters experiments/dandi/results/clustering/clustered_4d.npz \
+            --archive experiments/dandi/results/strict_unsupervised_hard_soft/STRICT_UNSUPERVISED_RESULTS.json \
+            --clustering-report experiments/dandi/results/clustering/clustering_report.json \
+            --preflight experiments/dandi/results/phase1_preflight/PREFLIGHT_DATA_AND_EVALUATION_AUDIT.json \
+            --output experiments/dandi/results/phase1_real_spectral_control
       - name: Independent validations of 16 actual candidates and test-leakage firewall
         run: |
           python - <<'PY'
           import json,numpy as np
           from pathlib import Path
-          p=Path('projects/dandi-000138-hiwa-4d/results/phase1_real_spectral_control')
+          p=Path('experiments/dandi/results/phase1_real_spectral_control')
           d=json.loads((p/'DANDI_TRAIN_ONLY_SPECTRAL_GEOMETRY_PREFLIGHT.json').read_text())
           assert not d['fitting_uses_synchronized_pairs'] and not d['training_selection_uses_test_labels']
           assert not d['training_selection_uses_true_group_labels'] and d['strict_no_R_P_Q_refit']
@@ -51,7 +51,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- projects/dandi-000138-hiwa-4d/results/phase1_real_spectral_control
+          git add -- experiments/dandi/results/phase1_real_spectral_control
           git diff --cached --stat
           if ! git diff --cached --quiet; then
             git commit -m 'Publish read-only DANDI training-marginal geometry initializer physical test against frozen Hard Soft'
@@ -62,5 +62,5 @@ jobs:
         if: always()
         with:
           name: DANDI138-train-only-spectral-initialization-preflight
-          path: projects/dandi-000138-hiwa-4d/results/phase1_real_spectral_control
+          path: experiments/dandi/results/phase1_real_spectral_control
           if-no-files-found: warn
