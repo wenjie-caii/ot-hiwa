@@ -289,7 +289,7 @@ def make_report(results,out):
         for family,mode in [("KMeans","Hard"),("KMeans","Soft"),
                             ("CoarseOnly","Hard"),("CoarseOnly","Soft"),
                             ("Random","Hard")]:
-            means.append(groups[f"{family}_{mode}_K{K}]["mean_pure_transport_cost_bike_km"])
+            means.append(groups[f"{family}_{mode}_K{K}"]["mean_pure_transport_cost_bike_km"])
         means.append(np.mean([r["model_scores"][f"KMeans_Hard_K{K}"]["flat_sinkhorn_bike_km"]
                               for r in results]))
         ax.bar(range(len(labels)),means,color=["#397bb0","#e18c34",
