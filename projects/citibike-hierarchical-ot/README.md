@@ -1,5 +1,8 @@
 # Citi Bike NYC：大规模真实城市分层最优传输实验
 
+> **2026-11-30 最新：根据用户要求暂停方法创新，转为分组/软分组基线验证。** [新增 KMeans、Fuzzy C-Means、GMM、随机分组与粗粒度 P-only 的 10 日期真实运输比较](results/grouping_baselines_20261130/CITIBIKE_GROUPING_BASELINES_REPORT_ZH.md)。K=4时FCM Soft均值17544辆·km、KMeans Soft均值17667，优于各自Hard；K=8时GMM Soft比GMM Hard在9/10天更便宜，但KMeans Soft和FCM Soft分别没有稳定优势。**关键反例：K=4随机硬分组成本均值15772，低于地理KMeans硬分组18205，说明纯运输成本不能支持“地理硬分组天然优越”。** 条件Q显著优于只做P的弱消融；所有分层法与平坦Sinkhorn、精确平坦OT比较仍有明显成本差距。FCM/GMM/Random是同P/Q实现的适配型基线，不冒充原HiWA、TACO或SA/DAD官方实现。10个日期已被探索，不是新增独立测试。
+
+
 > **2026-11-30 最新研究进展：P/Q 可行交叉消融实验**：[同一组质量边缘的 2×2 P/Q 交叉消融完整报告](results/pq_common_mass_factorial_20261130/CITIBIKE_FIXED_GROUP_MASS_PQ_ABLATION_REPORT_ZH.md)。将原Soft（具有不同组边缘）与一个KL投影使其共享Hard组边缘的**校准Soft实验变体**明确分开。相同10天、固定K4/8、ε=0.25 km、起始软硬隶属各50%的方案：校准Soft在K4下平均成本改善 **+0.985%（8/10天）**，K8下 **−0.759%（1/10天）**。**关键机制：共享组边缘之后，优化得到的P_H和P_S在所有日期几乎一样，成本差主要来自条件Q成本变化；先前认为原Soft优势主要来自P的判断，需要区分“分组改变组质量”与“固定组质量内优化P”的不同效应。**新消融的bootstrap区间、准确约束和四种交叉组合详见报告；样本属于已经探索过的同一个六月，**不可当作独立验证或统计证明**。原实测库存真实，但目标各站半满、地理成本是研究假设，不是实际运营调度。尚未运行SA/DAD原版，因为它们不直接定义城市调运方案。
 
 
