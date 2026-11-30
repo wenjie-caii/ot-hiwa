@@ -24,7 +24,7 @@ The canonical mathematical contract and evidence record are:
 
 - `docs/research/OT-HiWA项目进度总览_从零理解_2026-08-07.md`（首次阅读建议从这里开始）
 - `docs/research/GC-HiWA_v2_数学合同、适用性诊断与Panoptic验证_2026-07-23.md`
-- `docs/research/GC-HiWA_v2_完整研究笔记_Obsidian.md`
+- [历史完整研究笔记](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-docs-cleanup-20261130/docs/research/GC-HiWA_v2_%E5%AE%8C%E6%95%B4%E7%A0%94%E7%A9%B6%E7%AC%94%E8%AE%B0_Obsidian.md)
 - `docs/GC-HiWA_v2_仓库说明与复现指南.md`（仓库结构、运行入口与证据边界）
 
 ## Reproducing the current verified checks
@@ -72,3 +72,5 @@ Key paths: `src/hiwa/` (reference HiWA), `src/cc_hiwa/` (soft and exploratory ex
 [Hyser两层OT项目规范](experiments/hyser/README.md) · [最终实验报告](experiments/hyser/final_benchmark_20261118/README.md) · [完整46条两层运输/熵/W₂²数值](experiments/hyser/final_benchmark_20261118/results_all_46.csv) · [二维散点图](experiments/hyser/final_benchmark_20261118/figures/scatter_all_methods_2D.svg) · [三维散点图](experiments/hyser/final_benchmark_20261118/figures/scatter_all_methods_3D.svg)。
 
 新增SA、WA、DAD-3D改编、HiWA-SSC、HiWA-GMM，与已有Hard/Soft合计46条评价。使用三种两域独立分组共享参考对最终R重新求两层层级OT完整目标J，保留整体W₂²作为辅助。**参考分组不同会改变算法排名**，且DAD不是原作者MATLAB直接运行。严格禁止可视化同步配对标签进入训练；当前仅一个试次，不能视为跨试次验证。
+
+历史文档与过程记录见 [归档快照](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-docs-cleanup-20261130/docs)。

@@ -417,3 +417,8 @@ Original snapshot: [archive/pre-cleanup-20261130](https://github.com/wenjie-caii
 ## Paper and Swarm cleanup
 
 Removed 17 files from `papers/` and `.swarm/` on request. No original HiWA paper PDF was present in the current repository. [Pre-cleanup paper snapshot](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-paper-cleanup-20261130/papers). Experiment reports outside papers and all research code/results were retained.
+
+
+## Documentation cleanup
+
+Archived 120 of 143 documents; retained 23 active files. Original documents (including historical negative evidence and personal study notes) remain in [the snapshot](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-docs-cleanup-20261130/docs). No experiment code or results were removed. Internal references in historical notes may require the snapshot; not exhaustively rewritten.
