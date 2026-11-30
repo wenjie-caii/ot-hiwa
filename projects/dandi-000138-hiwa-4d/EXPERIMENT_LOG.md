@@ -73,11 +73,11 @@
 新方法最终数值审计：5/5，其含义为满足预设数值残差阈值，不是全局最优证明。
 **内验证依赖旧400训练试次拟合的原型、PCA和归一化，不是完全嵌套的无监督表示学习验证**；原100试次测试集依然封存到选参之后。
 
-[完整正式报告](results/boundary_adaptive_trial_cv/BOUNDARY_ADAPTIVE_REPORT.md)
+[完整正式报告](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/boundary_adaptive_trial_cv/BOUNDARY_ADAPTIVE_REPORT.md)
 
-![内部验证参数](results/boundary_adaptive_trial_cv/boundary_validation_grid.png)
+![内部验证参数](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/boundary_adaptive_trial_cv/boundary_validation_grid.png)
 
-![四种误差对照](results/boundary_adaptive_trial_cv/boundary_vs_hard_soft_all_errors.png)
+![四种误差对照](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/boundary_adaptive_trial_cv/boundary_vs_hard_soft_all_errors.png)
 
 ---
 
@@ -114,11 +114,11 @@
 
 **严格限制：**温度网格是探索性敏感性分析，不能将测试集上最优温度当作经独立验证的超参数；本方法由于沿同步试次传播目标组隶属度，仍含有组信息监督；这一 Soft 是固定源 K-means 原型的连续分配，而非原版 TPAMI 分别学习两域原型的完全无配对 GCOT。
 
-![控制变量实验：分层总 OT、同组 OT、全域 OT、R²](results/controlled_hard_vs_soft_PQ/controlled_soft_hard_all_OT_errors.png)
+![控制变量实验：分层总 OT、同组 OT、全域 OT、R²](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/controlled_hard_vs_soft_PQ/controlled_soft_hard_all_OT_errors.png)
 
-![原始标签始终不变：同一求解器的 Hard/Soft/Target 四维六投影](results/controlled_hard_vs_soft_PQ/hard_soft_target_six_pairs.png)
+![原始标签始终不变：同一求解器的 Hard/Soft/Target 四维六投影](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/controlled_hard_vs_soft_PQ/hard_soft_target_six_pairs.png)
 
-[完整对照报告](results/controlled_hard_vs_soft_PQ/CONTROLLED_ABLATION.md) · [每种方法每个种子的 R、P、分层 Q 传输代价与各种误差](results/controlled_hard_vs_soft_PQ/CONTROLLED_ABLATION.json) · [可复现运行代码](code/run_controlled_soft_hard_ablation.py) · [原始 ZIP GCOT 源码快照](code/zip_gcot/)
+[完整对照报告](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/controlled_hard_vs_soft_PQ/CONTROLLED_ABLATION.md) · [每种方法每个种子的 R、P、分层 Q 传输代价与各种误差](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/controlled_hard_vs_soft_PQ/CONTROLLED_ABLATION.json) · [可复现运行代码](code/run_controlled_soft_hard_ablation.py) · [原始 ZIP GCOT 源码快照](code/zip_gcot/)
 
 ---
 
@@ -140,7 +140,7 @@
 - R²：Hard -0.60738 / Soft -0.73686
 - MAE：Hard 0.49767 / Soft 0.52215
 
-详情：[Soft-Hard 对照报告](results/soft_fixedgroup_vs_hard/SOFT_HARD_COMPARISON.md)。注意算法实现有差异，不可完全归因于软分组本身；该变体使用同步对应传播目标组信息。
+详情：[Soft-Hard 对照报告](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/soft_fixedgroup_vs_hard/SOFT_HARD_COMPARISON.md)。注意算法实现有差异，不可完全归因于软分组本身；该变体使用同步对应传播目标组信息。
 
 ---
 
@@ -148,7 +148,7 @@
 ## 2026-11-17 · 冻结模型最优传输代价重新评价
 
 在同一次唯一源域 KMeans、固定组标签与外迭代 500 次的原版 HiWA 上，只读取已存 R、P 而不重新训练。
-计算全域无约束精确 OT、同编号组精确 OT、学得 P 的跨组加权 OT；详见 [OT_EVALUATION.md](results/source_only_fixed_groups_outer500/ot_evaluation/OT_EVALUATION.md)。
+计算全域无约束精确 OT、同编号组精确 OT、学得 P 的跨组加权 OT；详见 [OT_EVALUATION.md](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/ot_evaluation/OT_EVALUATION.md)。
 
 | 检验 | 原始 | HiWA 后五次平均 |
 |---|---:|---:|
@@ -158,7 +158,7 @@
 第三项使用原版已学习 P 对各组间测试 OT 代价加权，但不是原版训练精确目标：旧文件没有局部 R_ij、Q_ij、C_ij。
 同编号组 OT 不允许跨组，而原版 P 往往仍有非对角质量；这两个问题应当分开评价。
 
-![OT 代价对比](results/source_only_fixed_groups_outer500/ot_evaluation/ot_three_costs_before_after.png)
+![OT 代价对比](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/ot_evaluation/ot_three_costs_before_after.png)
 
 ---
 
@@ -167,7 +167,7 @@
 
 仅最大外迭代数从 140 增为 500，源域一次 KMeans、目标标签继承与全部其他超参数不变。
 
-收敛审计通过的 seed：[42, 43, 44, 45, 46]；五次均值 R²=-0.60738。详见 [延长迭代的收敛报告](results/source_only_fixed_groups_outer500/CONVERGENCE_REPORT.md)。
+收敛审计通过的 seed：[42, 43, 44, 45, 46]；五次均值 R²=-0.60738。详见 [延长迭代的收敛报告](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/CONVERGENCE_REPORT.md)。
 
 ---
 
@@ -176,11 +176,11 @@
 
 **现行最新协议（旧两域独立 K-means 结果仅作历史）。** 源 4D K-means 一次，目标同一时间窗继承标签，Hard HiWA 只旋转源坐标，前后不重新分组。配对标签继承带有监督信息。
 
-四组训练样本数为 [4137, 4316, 3146, 2401]；详见 [正式实验结果](results/source_only_fixed_groups/RUN_REPORT.md)。
+四组训练样本数为 [4137, 4316, 3146, 2401]；详见 [正式实验结果](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups/RUN_REPORT.md)。
 
 1NN：37.31%；MAE：0.50042；配对 rMSE：1.61274；R²：-0.61619。
 
-[原始源域](results/source_only_fixed_groups/source_before_test_six.png) / [继承标签目标域](results/source_only_fixed_groups/target_shared_test_six.png) / [旋转后源域](results/source_only_fixed_groups/source_after_test_six.png) / [三域直接比较](results/source_only_fixed_groups/before_after_target_six_pairs.png)。
+[原始源域](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups/source_before_test_six.png) / [继承标签目标域](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups/target_shared_test_six.png) / [旋转后源域](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups/source_after_test_six.png) / [三域直接比较](https://github.com/wenjie-caii/ot-hiwa/blob/archive/pre-cleanup-20261130/projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups/before_after_target_six_pairs.png)。
 
 ---
 

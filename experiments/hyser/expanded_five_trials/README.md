@@ -1,5 +1,7 @@
 # Hyser 5-trial dataset acquisition (Subject 01, Session 1, Random Task)
 
+**当前正式结果与代码导航：[INDEX.md](INDEX.md)。** 本文件保留原数据获取协议。
+
 **Status:** acquisition/preparation automation only; the prior 250-point benchmark is unchanged.
 
 Official source: https://physionet.org/content/hd-semg/2.0.0/random_dataset/subject01_session1/
