@@ -25,15 +25,15 @@ jobs:
         run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8"
       - name: Compare MATLAB one iteration matrix orientation and complete 5-cluster d2 in D6 recovery
         run: |
-          python -u projects/dandi-000138-hiwa-4d/code/audit_author_hiwa_parity_and_subspaces.py \
-            --output projects/dandi-000138-hiwa-4d/results/author_matlab_code_audit \
+          python -u experiments/dandi/code/audit_author_hiwa_parity_and_subspaces.py \
+            --output experiments/dandi/results/author_matlab_code_audit \
             --instances 91 92 93
       - name: Confirm parity checks true correspondence assessment and published report
         run: |
           python - <<'PY'
           import json,numpy as np
           from pathlib import Path
-          p=Path('projects/dandi-000138-hiwa-4d/results/author_matlab_code_audit')
+          p=Path('experiments/dandi/results/author_matlab_code_audit')
           d=json.loads((p/'HIWA_AUTHOR_SOURCE_AUDIT_RESULTS.json').read_text())
           assert d['matlab_one_step']['parity_passed']
           assert max(d['matlab_one_step']['maximum_elementwise_errors'].values()) < 5e-9
@@ -53,7 +53,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- projects/dandi-000138-hiwa-4d/results/author_matlab_code_audit
+          git add -- experiments/dandi/results/author_matlab_code_audit
           if ! git diff --cached --quiet; then
             git commit -m 'Audit MATLAB HiWA parity and local subspace projection original-like synthetic recovery, isolate parameter budgets'
             git pull --rebase origin main
@@ -63,5 +63,5 @@ jobs:
         if: always()
         with:
           name: dandi138-author-MATLAB-HIWA-parity-subspace-audit
-          path: projects/dandi-000138-hiwa-4d/results/author_matlab_code_audit
+          path: experiments/dandi/results/author_matlab_code_audit
           if-no-files-found: warn

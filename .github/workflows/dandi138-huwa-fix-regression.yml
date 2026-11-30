@@ -25,15 +25,15 @@ jobs:
       - run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8"
       - name: Compare with archived pre-edit solver BITWISE, test repaired projected GCOT code, then test exact PQR warm variants
         run: |
-          python -u projects/dandi-000138-hiwa-4d/code/test_and_evaluate_corrected_hiwa.py \
-            --output projects/dandi-000138-hiwa-4d/results/hiwa_source_code_repair \
+          python -u experiments/dandi/code/test_and_evaluate_corrected_hiwa.py \
+            --output experiments/dandi/results/hiwa_source_code_repair \
             --seeds 42 43 44 --outer 300
       - name: Verify actual old-version exact regression and physical truth absent from algorithm
         run: |
           python - <<'PY'
           import json,numpy as np
           from pathlib import Path
-          p=Path('projects/dandi-000138-hiwa-4d/results/hiwa_source_code_repair')
+          p=Path('experiments/dandi/results/hiwa_source_code_repair')
           d=json.loads((p/'HIWA_CORRECTED_INITIALIZATION_CONTROL.json').read_text())
           reg=d['regression']
           assert reg['exact_regression'] and reg['all_r_p_q_history_elementwise_difference_max']==0
@@ -60,7 +60,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- projects/dandi-000138-hiwa-4d/results/hiwa_source_code_repair
+          git add -- experiments/dandi/results/hiwa_source_code_repair
           if ! git diff --cached --quiet; then
             git commit -m 'Publish bytewise old/new PQR regression and projected GCOT code fix with independently selected warm rotations'
             git pull --rebase origin main
@@ -70,7 +70,7 @@ jobs:
         if: always()
         with:
           name: dandi138-HiWA-source-repair-bitwise-regression-and-warmstart
-          path: projects/dandi-000138-hiwa-4d/results/hiwa_source_code_repair
+          path: experiments/dandi/results/hiwa_source_code_repair
           if-no-files-found: warn
 
 # source regression rerun after fixing dynamic module registration for dataclasses

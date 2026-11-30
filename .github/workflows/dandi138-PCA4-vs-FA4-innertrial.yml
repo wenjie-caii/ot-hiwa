@@ -63,18 +63,18 @@ jobs:
           PY
       - name: Run PCA4 and FactorAnalysis4 from original 162 channels, 320 train / 80 val, full Hard/Soft PQR
         run: |
-          python -u projects/dandi-000138-hiwa-4d/code/compare_pca4_fa4_inner_train_ot.py \
+          python -u experiments/dandi/code/compare_pca4_fa4_inner_train_ot.py \
             --nwb "$(cat /tmp/dandi_pca_fa_raw_ready.flag)" \
-            --original-clusters projects/dandi-000138-hiwa-4d/results/clustering/clustered_4d.npz \
-            --clustering-report projects/dandi-000138-hiwa-4d/results/clustering/clustering_report.json \
-            --output projects/dandi-000138-hiwa-4d/results/PCA4_FA4_inner_validation \
+            --original-clusters experiments/dandi/results/clustering/clustered_4d.npz \
+            --clustering-report experiments/dandi/results/clustering/clustering_report.json \
+            --output experiments/dandi/results/PCA4_FA4_inner_validation \
             --seeds 42 43 44 --outer 500 --inner 20 --fa-max-iter 120
       - name: Audit DANDI source, full trial isolation, all original 4D P/Q/R budgets and physical metrics
         run: |
           python - <<'PY'
           import json, numpy as np
           from pathlib import Path
-          p=Path('projects/dandi-000138-hiwa-4d/results/PCA4_FA4_inner_validation')
+          p=Path('experiments/dandi/results/PCA4_FA4_inner_validation')
           r=json.loads((p/'DANDI_PCA4_FA4_INNER_VALIDATION_RESULTS.json').read_text())
           h=r['original_data_hierarchy']
           assert h==dict(full_trials=500,full_windows=17500,original_train_trials=400,original_train_windows=14000,untouched_original_test_trials=100,untouched_original_test_windows=3500,internal_fit_trials=320,internal_fit_windows=11200,internal_validation_trials=80,internal_validation_windows=2800,OT_sample_windows_per_domain=160)
@@ -119,7 +119,7 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- projects/dandi-000138-hiwa-4d/results/PCA4_FA4_inner_validation
+          git add -- experiments/dandi/results/PCA4_FA4_inner_validation
           if ! git diff --cached --quiet; then
             git commit -m 'Compare raw DANDI neural PCA4 vs FA4 with isolated 320/80 trial full original Hard Soft PQR train-only validation'
             git pull --rebase origin main
@@ -129,5 +129,5 @@ jobs:
         if: always()
         with:
           name: DANDI138-real-162-neural-PCA4-FA4-Hard-Soft-PQR
-          path: projects/dandi-000138-hiwa-4d/results/PCA4_FA4_inner_validation
+          path: experiments/dandi/results/PCA4_FA4_inner_validation
           if-no-files-found: warn
