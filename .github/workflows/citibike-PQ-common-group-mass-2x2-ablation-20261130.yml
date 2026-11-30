@@ -1,0 +1,117 @@
+name: CitiBike exact P-Q crossed ablation with same group mass and 10 true dates
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-PQ-common-group-mass-2x2-ablation-20261130.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  calibrated-ablation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install scientific P-Q and real stock dependencies
+        run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10"
+      - name: Download and sha-verify original genuine real CityBikes NYC June2026 inventory
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request
+          u='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          req=urllib.request.Request(u,headers={'User-Agent':'noncommercial-scientific-citibike-PQ-mechanism-ablation/1.0'})
+          p=Path('/tmp/202606-citi-bike-nyc-stats.parquet');sha=hashlib.sha256();n=0
+          with urllib.request.urlopen(req,timeout=420) as r,p.open('wb') as f:
+              while True:
+                  b=r.read(8<<20)
+                  if not b:break
+                  f.write(b);sha.update(b);n+=len(b)
+          assert n==109289362
+          assert sha.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('VERIFIED_REAL_JUNE_STOCK_AND_SHA',n,flush=True)
+          PY
+      - name: Run fixed-group-mass 2x2 P Q controlled factorial for the SAME ten study dates
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/ablate_group_P_conditional_Q_common_mass_20261130.py \
+            --input /tmp/202606-citi-bike-nyc-stats.parquet \
+            --prior projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/CITIBIKE_CROSSDATE_VALIDATION_RESULTS.json \
+            --out projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130
+      - name: Check 10 dates and 2x2 P-Q cross-case mathematical and geographic feasibility
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130')
+          d=json.loads((p/'CITIBIKE_FIXED_GROUP_MASS_PQ_ABLATION_RESULTS.json').read_text())
+          assert d['date_count']==10
+          assert len(d['dates'])==10
+          assert not d['holdout_test_opened']
+          assert all(d['stats'][f'K{k}']['n_days']==10 for k in (4,8))
+          for r in d['dates']:
+              assert set(r['K'])=={'4','8'}
+              assert r['transported_bikes']>2000
+              for K in (4,8):
+                  model=r['K'][str(K)]
+                  src=model['calibration']['source']
+                  dst=model['calibration']['target']
+                  assert src['converged'] and dst['converged']
+                  assert src['max_weighted_group_mass_error_bikes']<=2.0e-5
+                  assert dst['max_weighted_group_mass_error_bikes']<=2.0e-5
+                  z=model['counterfactual']
+                  c=z['costs_bike_km']
+                  hh=c['HH_HardP_HardQ'];hs=c['HS_HardP_CalibratedSoftQ']
+                  sh=c['SH_CalibratedSoftP_HardQ'];ss=c['SS_CalibratedSoftP_CalibratedSoftQ']
+                  assert hh<=sh+2e-5 and ss<=hs+2e-5
+                  assert min(c.values())>=r['exact_flat_cost_bike_km']-.5
+                  assert abs(z['cost_delta_SS_minus_HH']-
+                             z['sequential_H_to_S_using_hard_P']['conditional_Q_effect_at_fixed_hard_P_bike_km']-
+                             z['sequential_H_to_S_using_hard_P']['P_reoptimization_effect_at_fixed_soft_Q_bike_km'])<1e-5
+                  assert z['P_shared_margin_max_abs_diff_bikes']<3e-5
+                  assert z['H_Gamma_marginal_max_error_bikes']<.01
+                  assert z['S_Gamma_marginal_max_error_bikes']<.01
+          with (p/'FIXED_GROUP_MASS_2x2_PQ_FACTORIAL_PER_DATE.csv').open() as f:
+              assert len(list(csv.DictReader(f)))==20
+          for name in ('FIG_K4_ORIGINAL_VS_COMMON_MASS_SOFT_AND_FACTORIAL.png',
+                       'FIG_K8_ORIGINAL_VS_COMMON_MASS_SOFT_AND_FACTORIAL.png'):
+              assert (p/name).stat().st_size>25000
+          assert (p/'CITIBIKE_FIXED_GROUP_MASS_PQ_ABLATION_REPORT_ZH.md').stat().st_size>1800
+          print('PASS ALL TEN REAL DATES: SHARED GROUP MASS P Q SWAPS MATHEMATICALLY FEASIBLE',flush=True)
+          PY
+      - name: Commit isolated project scientific ablation JSON CSV report charts, no raw station status
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130/*.json
+          git add -- projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130/*.csv
+          git add -- projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130/*.md
+          git add -- projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Ablate group P versus conditional Q with shared marginal weights on ten actual Citi Bike stock dates'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - name: Refuse any changes to original Hyser/DANDI project files
+        run: |
+          if git show --pretty='' --name-only HEAD | grep -E '^(experiments/hyser/|projects/dandi-000138-hiwa-4d/)'; then
+            echo 'FORBIDDEN PRIOR PROJECT EDIT' && exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-REAL-TEN-DATES-VALID-PQ-2X2-FACTORIAL-ABLATION
+          path: projects/citibike-hierarchical-ot/results/pq_common_mass_factorial_20261130
+          if-no-files-found: warn
