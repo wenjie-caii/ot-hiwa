@@ -5,6 +5,7 @@ on:
       - experiment/citibike-large-data-preflight-20261119
     paths:
       - .github/workflows/citibike-PQ-common-group-mass-2x2-ablation-20261130.yml
+      - projects/citibike-hierarchical-ot/code/ablate_group_P_conditional_Q_common_mass_20261130.py
   workflow_dispatch:
 permissions:
   contents: write
