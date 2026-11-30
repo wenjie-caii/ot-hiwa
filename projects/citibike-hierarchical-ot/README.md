@@ -1,5 +1,8 @@
 # Citi Bike NYC：大规模真实城市分层最优传输实验
 
+> **2026-11-30 再增加两个算法级基线（已实际运行）：**[真实站点库存 Low-Rank Sinkhorn／粗到细稀疏 OT 的规模曲线与报告](results/lowrank_multiscale_scaling_20261130/CITIBIKE_REAL_LOW_RANK_MULTISCALE_REPORT_ZH.md)。低秩基线采用 **OTT-JAX 0.6.0 原生 LRSinkhorn**，秩数 8/16/32，与原项目使用相同球面地理成本；多尺度基线为**自编 coarse-to-fine 稀疏网络流适配版，不是 Gerber–Maggioni 或 Schmitzer 原论文代码复现**。固定 6 月 5 日/26 日各3个规模，和完整平坦精确最优、普通 Sinkhorn、Hard/Soft 比较成本、墙钟时间及数值有效性；完整可行性失败也保留。测试仍只使用已探索的六月日期，不能称新盲测。该批比较显示自编稀疏方法成本可接近精确最优，但没有在此规模下取得稳定时间优势；低秩固定低秩参数在同一地理成本下产生较大近似成本。**这证明两个基线已纳入，不证明原分层方法胜过所有已有OT。**
+
+
 > **2026-11-30 最新：根据用户要求暂停方法创新，转为分组/软分组基线验证。** [新增 KMeans、Fuzzy C-Means、GMM、随机分组与粗粒度 P-only 的 10 日期真实运输比较](results/grouping_baselines_20261130/CITIBIKE_GROUPING_BASELINES_REPORT_ZH.md)。K=4时FCM Soft均值17544辆·km、KMeans Soft均值17667，优于各自Hard；K=8时GMM Soft比GMM Hard在9/10天更便宜，但KMeans Soft和FCM Soft分别没有稳定优势。**关键反例：K=4随机硬分组成本均值15772，低于地理KMeans硬分组18205，说明纯运输成本不能支持“地理硬分组天然优越”。** 条件Q显著优于只做P的弱消融；所有分层法与平坦Sinkhorn、精确平坦OT比较仍有明显成本差距。FCM/GMM/Random是同P/Q实现的适配型基线，不冒充原HiWA、TACO或SA/DAD官方实现。10个日期已被探索，不是新增独立测试。
 
 
