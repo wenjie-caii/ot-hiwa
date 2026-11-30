@@ -1,0 +1,122 @@
+name: CitiBike 10 different real dates Hard Soft hierarchical OT validation
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-crossdate-hierarchical-ot-validation-20261130.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check-independent-days:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install fixed-geography entropy OT and exact full integer mincost flow
+        run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10"
+      - name: Download EXACT historical CitiBike June2026 real stock sha-verified
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request
+          url='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          out=Path('/tmp/202606-citi-bike-nyc-stats.parquet')
+          req=urllib.request.Request(url,headers={'User-Agent':'noncommercial-scientific-transport-10date-validation/1.0'})
+          sha=hashlib.sha256();size=0
+          with urllib.request.urlopen(req,timeout=420) as r,out.open('wb') as f:
+              while True:
+                  chunk=r.read(8<<20)
+                  if not chunk:break
+                  f.write(chunk);sha.update(chunk);size+=len(chunk)
+          assert size==109289362
+          assert sha.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('SHA_VERIFIED_CITYBIKES_REAL_JUNE2026',size,sha.hexdigest(),flush=True)
+          PY
+      - name: Run 10 PREDECLARED calendar dates fixed K4 K8 epsilon0.25, true exact OT and P-Q accounting
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/validate_crossday_real_stock_hard_soft.py \
+            --input /tmp/202606-citi-bike-nyc-stats.parquet \
+            --range 0 10 \
+            --epsilon 0.25 \
+            --output projects/citibike-hierarchical-ot/results/crossdate_validation_20261130
+      - name: Independently audit every date mass transport, lower bound, bootstrap and P-Q algebra
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          root=Path('projects/citibike-hierarchical-ot/results/crossdate_validation_20261130')
+          report=json.loads((root/'CITIBIKE_CROSSDATE_VALIDATION_RESULTS.json').read_text())
+          assert report['n_calendar_dates_attempted']==10
+          assert report['n_complete_four_model_dates']==10
+          assert len({x['snapshot'][:10] for x in report['snapshots']})==10
+          assert report['protocol_frozen_a_priori']['epsilon_km']==0.25
+          assert report['protocol_frozen_a_priori']['K']==[4,8]
+          for r in report['snapshots']:
+              assert 'failure' not in r,r
+              assert r['actual_served_bikes_under_policy']>2000
+              assert r['source_stations']>=300
+              assert r['demand_stations']>=300
+              assert r['flat_exact_km']>0
+              for K in (4,8):
+                  a=r['models'][f'Hard_K{K}']
+                  b=r['models'][f'Soft_K{K}']
+                  assert a['converged'] and b['converged'],(r['snapshot'],K,a,b)
+                  assert a['cost_bike_km']>=r['flat_exact_km']-.2
+                  assert b['cost_bike_km']>=r['flat_exact_km']-.2
+                  assert a['P_max_row_col_error_bikes']<2e-5
+                  assert b['P_max_row_col_error_bikes']<2e-5
+                  p=r['accounting_decompositions'][f'K{K}']
+                  assert abs(p['soft_minus_hard_bike_km']-
+                             p['symmetric_P_change_contribution_bike_km']-
+                             p['symmetric_conditional_Q_cost_change_contribution_bike_km'])<1e-5
+          for K in (4,8):
+              s=report['statistical_summary'][f'K{K}']
+              assert s['n_paired_dates']==10
+              assert s['Soft_advantage_on_days']+s['Hard_advantage_on_days']<=10
+              assert len(s['all_gain_values_percent'])==10
+          with (root/'CITIBIKE_CROSSDATE_VALIDATION_ROWS.csv').open() as f:
+              assert len(list(csv.DictReader(f)))==20
+          for fname in ('CROSSDATE_SOFT_HARD_COST_GAIN.png',
+                        'CROSSDATE_P_VS_CONDITIONAL_Q_COST_ACCOUNTING.png',
+                        'CROSSDATE_EXACT_MINCOST_GAP.png'):
+              assert (root/fname).stat().st_size>30000
+          print('PASS 10 REAL DISTINCT CALENDAR DATES AND ALL SCIENTIFIC AUDITS',flush=True)
+          PY
+      - name: Commit ONLY new Citi Bike independent date validation scientific artifacts
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/*.json
+          git add -- projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/*.csv
+          git add -- projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/*.md
+          git add -- projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/*.png
+          git diff --cached --name-only
+          if ! git diff --cached --quiet; then
+            git commit -m 'Cross-date test real CitiBike station stocks: Hard versus Soft K4 and K8, exact mincost, P/Q cost accounting'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - name: Ensure original DANDI and Hyser projects remain unchanged
+        run: |
+          if git show --pretty='' --name-only HEAD | grep -E '^(experiments/hyser/|projects/dandi-000138-hiwa-4d/)'; then
+              echo 'FORBIDDEN OLD SCIENCE PROJECT MODIFICATION' && exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-REAL-TEN-DATES-VALIDATION-PQ-RESULTS
+          path: projects/citibike-hierarchical-ot/results/crossdate_validation_20261130
+          if-no-files-found: warn
