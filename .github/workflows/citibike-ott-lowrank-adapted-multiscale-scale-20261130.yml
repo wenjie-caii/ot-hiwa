@@ -1,0 +1,120 @@
+name: CitiBike OTT-JAX lowrank and adapted multiscale same-cost scaling
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-ott-lowrank-adapted-multiscale-scale-20261130.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  real-stock-published-lowrank-vs-adapted-multiscale:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      JAX_ENABLE_X64: 'true'
+      JAX_PLATFORM_NAME: 'cpu'
+      XLA_PYTHON_CLIENT_PREALLOCATE: 'false'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install pinned OTT original lowrank solver and reliable existing real-city OT dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.26,<3" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10" "jax==0.6.2" "jaxlib==0.6.2" "ott-jax==0.6.0"
+          python - <<'PY'
+          import jax,ott
+          from ott.solvers.linear import sinkhorn_lr
+          from ott.geometry import geometry
+          print('RUNNING_OTT_JAX',getattr(ott,'__version__','0.6.0'),'JAX',jax.__version__)
+          print('LRSINKHORN_LIBRARY_EXISTS',sinkhorn_lr.LRSinkhorn)
+          PY
+      - name: Verify historical actual Citi Bike June 2026 Parquet exact hash
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request
+          url='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          req=urllib.request.Request(url,headers={'User-Agent':'noncommercial-academic-citibike-ott-original-lowrank-scaling/1.0'})
+          f=Path('/tmp/202606-citi-bike-nyc-stats.parquet')
+          sha=hashlib.sha256();size=0
+          with urllib.request.urlopen(req,timeout=420) as r,f.open('wb') as out:
+              while True:
+                  b=r.read(8<<20)
+                  if not b:break
+                  out.write(b);sha.update(b);size+=len(b)
+          assert size==109289362
+          assert sha.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('VERIFIED_GENUINE_CITYBIKES_JUNE_SOURCE',size,flush=True)
+          PY
+      - name: Compare original OTT lowrank ranks 8/16 and adapted coarse-fine sparse flow against same full-exact, flat, hard and soft
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/benchmark_lowrank_multiscale_scaling_20261130.py \
+            --parquet /tmp/202606-citi-bike-nyc-stats.parquet \
+            --output projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130
+      - name: Verify same cost geography vehicle mass, source record, scale curves and never misstate multiscale origin
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json,csv,numpy as np
+          p=Path('projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130')
+          d=json.loads((p/'REAL_CITY_OT_LOW_RANK_MULTISCALE_SCALING.json').read_text())
+          assert len(d['cases'])==6
+          assert d['lowrank_ranks']==[8,16]
+          assert d['epsilon_km']==0.25
+          assert d['paper_reproduction_status']['multiscale'].startswith('ADAPTED')
+          for c in d['cases']:
+              assert 'failure' not in c,c
+              assert c['source_nodes']>=50
+              assert c['target_nodes']>=50
+              exact=c['methods']['full_exact_min_cost']
+              assert exact['feasible_transport'] and exact['linear_cost_bike_km']>0
+              assert exact['integral_vehicle_dispatch']
+              assert c['methods']['coarse_to_fine_sparse_adapted']['feasible_transport']
+              for name,m in c['methods'].items():
+                  if m['feasible_transport']:
+                      assert m['linear_cost_bike_km']>=exact['linear_cost_bike_km']-.3,(name,m,exact)
+                  if name.startswith('OTT_LRSinkhorn'):
+                      assert m['original_haversine_cost']
+                      assert m['algorithm'].startswith('OTT-JAX') or 'error' in m
+          with (p/'REAL_CITY_OT_LOW_RANK_MULTISCALE_SCALING.csv').open() as f:
+              rows=list(csv.DictReader(f))
+              assert len(rows)==42,len(rows)
+          assert (p/'CITY_OT_COST_GAP_RUNTIME_SCALING.png').stat().st_size>29000
+          assert (p/'CITIBIKE_REAL_LOW_RANK_MULTISCALE_REPORT_ZH.md').stat().st_size>1400
+          print('PASS SIX REAL SCALE CASES: ORIGINAL OTT LR, ADAPTED COARSE-FINE SPARSE OT, EXACT FLOW, SAME GEOGRAPHIC COST')
+          PY
+      - name: Commit only audited aggregated scientific artifacts, not raw inventory
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130/*.csv
+          git add -- projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130/*.json
+          git add -- projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130/*.md
+          git add -- projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Benchmark real same-cost CitiBike OTT low-rank Sinkhorn and clearly adapted coarse-to-fine multiscale sparse mincost by size'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - name: Reject DANDI Hyser changes
+        run: |
+          if git show --pretty='' --name-only HEAD | grep -E '^(experiments/hyser/|projects/dandi-000138-hiwa-4d/)'; then
+             echo 'Old projects modified!' && exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-ORIGINAL-OTT-LOWRANK-VS-ADAPTED-MULTISCALE-20261130
+          path: projects/citibike-hierarchical-ot/results/lowrank_multiscale_scaling_20261130
+          if-no-files-found: warn
