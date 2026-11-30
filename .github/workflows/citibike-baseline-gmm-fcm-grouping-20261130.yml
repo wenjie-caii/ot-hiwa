@@ -5,6 +5,7 @@ on:
       - experiment/citibike-large-data-preflight-20261119
     paths:
       - .github/workflows/citibike-baseline-gmm-fcm-grouping-20261130.yml
+      - projects/citibike-hierarchical-ot/code/benchmark_real_grouping_fcm_gmm_coarse_20261130.py
   workflow_dispatch:
 permissions:
   contents: write
