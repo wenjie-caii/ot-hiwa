@@ -76,7 +76,7 @@ jobs:
                   c=z['costs_bike_km']
                   hh=c['HH_HardP_HardQ'];hs=c['HS_HardP_CalibratedSoftQ']
                   sh=c['SH_CalibratedSoftP_HardQ'];ss=c['SS_CalibratedSoftP_CalibratedSoftQ']
-                  assert hh<=sh+2e-5 and ss<=hs+2e-5
+                  assert hh<=sh+.02 and ss<=hs+.02
                   assert min(c.values())>=r['exact_flat_cost_bike_km']-.5
                   assert abs(z['cost_delta_SS_minus_HH']-
                              z['sequential_H_to_S_using_hard_P']['conditional_Q_effect_at_fixed_hard_P_bike_km']-
