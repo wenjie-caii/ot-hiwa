@@ -403,3 +403,12 @@ Original snapshot: [archive/pre-cleanup-20261130](https://github.com/wenjie-caii
 - `projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/source_after_test_six.png`
 - `projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/source_before_test_six.png`
 - `projects/dandi-000138-hiwa-4d/results/source_only_fixed_groups_outer500/target_shared_test_six.png`
+
+
+## Directory restructuring (2026-11-30)
+
+- `projects/dandi-000138-hiwa-4d/` → `experiments/dandi/`
+- `Writing/` → `papers/source/`
+- `System/Reports/` → `docs/history/`
+- Updated all 15 retained DANDI workflow files and primary navigation. Git object audit: no missing files; algorithms, tests, paper sources and recorded results unchanged by these moves. Eight primary navigation files passed relative-link existence checks. Historical path references, indirect dependencies and runtime tests are not exhaustively verified. Hyser internal layout and shared `experiments/results/` are intentionally unchanged in this migration to avoid breaking working-directory based scripts.
+- [Pre-restructure snapshot](https://github.com/wenjie-caii/ot-hiwa/tree/archive/pre-restructure-20261130).
