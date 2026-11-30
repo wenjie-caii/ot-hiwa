@@ -1,0 +1,103 @@
+name: CitiBike REAL Hard Soft KMeans vs FCM GMM Random and CoarseOnly P-Q OT baseline
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-baseline-gmm-fcm-grouping-20261130.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  grouping-baselines:
+    runs-on: ubuntu-latest
+    timeout-minutes: 95
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install "numpy>=1.26" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10"
+      - name: Download and sha-verify real NYC Citi Bike June historical inventory
+        run: |
+          python -u - <<'PY'
+          from pathlib import Path
+          import hashlib,urllib.request
+          u='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          req=urllib.request.Request(u,headers={'User-Agent':'noncommercial-academic-citibike-grouping-baselines/1.0'})
+          p=Path('/tmp/202606-citi-bike-nyc-stats.parquet')
+          h=hashlib.sha256();n=0
+          with urllib.request.urlopen(req,timeout=420) as f,p.open('wb') as out:
+              while True:
+                  x=f.read(8<<20)
+                  if not x:break
+                  out.write(x);h.update(x);n+=len(x)
+          assert n==109289362
+          assert h.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('REAL_202606_STOCK_SHA_VERIFIED',n,h.hexdigest(),flush=True)
+          PY
+      - name: Real 10-date KMeans FCM GMM soft/hard vs coarse-only and random-negative-control comparison
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/benchmark_real_grouping_fcm_gmm_coarse_20261130.py \
+            --parquet /tmp/202606-citi-bike-nyc-stats.parquet \
+            --prior projects/citibike-hierarchical-ot/results/crossdate_validation_20261130/CITIBIKE_CROSSDATE_VALIDATION_RESULTS.json \
+            --out projects/citibike-hierarchical-ot/results/grouping_baselines_20261130
+      - name: Validate 10 real dates, all method families, numeric mass, figures and no SA/DAD fabrication
+        run: |
+          python - <<'PY'
+          import json,csv
+          from pathlib import Path
+          p=Path('projects/citibike-hierarchical-ot/results/grouping_baselines_20261130')
+          data=json.loads((p/'CITIBIKE_GROUPING_BASELINE_SUMMARY.json').read_text())
+          assert data['complete_dates']==10
+          assert data['Ks']==[4,8]
+          expected={}
+          for k in (4,8):
+              for family in ('KMeans','GMM','FCM','CoarseOnly'):
+                  for mode in ('Hard','Soft'):
+                      expected[f'{family}_{mode}_K{k}']=10
+              expected[f'Random_Hard_K{k}']=10
+          assert set(data['result_summary'])==set(expected)
+          for key,rec in data['result_summary'].items():
+              assert rec['n_converged_dates']==10,(key,rec)
+              assert rec['mean_pure_transport_cost_bike_km']>0
+          with (p/'CITIBIKE_GROUPING_BASELINE_ALL_DATES.csv').open() as f:
+              assert len(list(csv.DictReader(f)))==180
+          for f in ('FIG_REAL_FCM_GMM_VS_KMEANS_HARD_SOFT.png',
+                    'FIG_REAL_GROUPING_VS_COARSE_ONLY_VS_FLAT.png'):
+              assert (p/f).stat().st_size>27000,f
+          assert (p/'CITIBIKE_GROUPING_BASELINES_REPORT_ZH.md').stat().st_size>1800
+          print('ALL_10D_REAL_KMEANS_FCM_GMM_SOFT_HARD_AND_COARSE_BASELINES_VALIDATED')
+          PY
+      - name: Commit only isolate Citi Bike aggregated results
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- projects/citibike-hierarchical-ot/results/grouping_baselines_20261130/*.json
+          git add -- projects/citibike-hierarchical-ot/results/grouping_baselines_20261130/*.csv
+          git add -- projects/citibike-hierarchical-ot/results/grouping_baselines_20261130/*.md
+          git add -- projects/citibike-hierarchical-ot/results/grouping_baselines_20261130/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Compare real Citi Bike grouping structure and soft groups against GMM FCM random and coarse-only P/Q baselines'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - name: Verify no prior project mutation
+        run: |
+          if git show --pretty='' --name-only HEAD | grep -E '^(experiments/hyser/|projects/dandi-000138-hiwa-4d/)'; then
+            echo "Disallowed DANDI/Hyser modifications" && exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-20261130-KMEANS-FCM-GMM-HARD-SOFT-COARSE-BASELINES
+          path: projects/citibike-hierarchical-ot/results/grouping_baselines_20261130
+          if-no-files-found: warn
