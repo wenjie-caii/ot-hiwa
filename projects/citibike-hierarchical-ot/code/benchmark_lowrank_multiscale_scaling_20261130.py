@@ -41,7 +41,7 @@ from sweep_real_stock_ot_epsilon_groups_softness import geo_groups, softly_assig
 LOCKED_EPSILON=.25
 DATES_SELECTED=("2026-06-05 13:00:00","2026-06-26 13:00:00")
 SIZES=(150,350,0)  # 0 = all source AND all demand nodes
-LOW_RANKS=(8,16)
+LOW_RANKS=(8,16,32)
 ALLOWED_GROUP_K=8
 
 
@@ -213,7 +213,7 @@ def multiscale_adapted_sparse(a,b,C,xyx,xyy,coarse_K=8):
               "linear_cost_bike_km":cost,
               "candidate_arcs":len(links),
               "all_possible_arcs":n*m,
-              "fraction_arcs_evaluated":len(links)/(n*m),
+              "fraction_transport_arcs_kept":len(links)/(n*m),
               "coarse_K":coarse_K,"adaptive_steps":attempts,
               "runtime_incl_dense_cost_support_construction_s":time.perf_counter()-t0,
               "original_haversine_cost":True,"marginal_error_bikes":0.,
@@ -236,7 +236,7 @@ def run_case(snapshot,date,size):
               "runtime_s":opt_time,
               "all_possible_arcs":C.size,"integral_vehicle_dispatch":True}
     t0=time.perf_counter()
-    q,md=sinkhorn_with_audit(a/a.sum(),b/b.sum(),C,LOCKED_EPSILON)
+    q,md=sinkhorn_with_audit(a/a.sum(),b/b.sum(),C,LOCKED_EPSILON,maxiter=8000)
     flat={"method":"Flat Sinkhorn / WA-I (same epsilon)",
           "feasible_transport":q is not None,
           "solver_converged":q is not None,
@@ -258,12 +258,14 @@ def run_case(snapshot,date,size):
     # mass on a top-N node subset. Empty group makes conditional Q invalid.
     # Pre-registered fallback K=8→6→4→2 based ONLY on group mass
     # feasibility, never on transport cost / Hard-vs-Soft performance.
+    groupfit_start=time.perf_counter()
     for km in (8,6,4,2):
         sq,two,H,tau=geo_groups(d["coord_all"],km)
         if np.min(a@H[d["src_indices"]])>.01 and np.min(b@H[d["tgt_indices"]])>.01:
             break
     else: raise RuntimeError("No nonempty source+target hard group partition")
     S=softly_assigned(sq,two,km,tau)
+    groupfit_seconds=time.perf_counter()-groupfit_start
     for label,A in [("Hard_PQ",H),("Soft_PQ",S)]:
         t0=time.perf_counter()
         _,rec=conditional_Q_pairwise(a,b,C,A[d["src_indices"]],A[d["tgt_indices"]],
@@ -276,7 +278,8 @@ def run_case(snapshot,date,size):
             "linear_cost_bike_km":rec.get("cost_bike_km"),
             "marginal_error_bikes":None if not rec["converged"] else
                  float(rec["max_conditional_prob_margin_err"]*max(d["bikes"],1)),
-            "runtime_s":time.perf_counter()-t0,
+            "runtime_s":time.perf_counter()-t0+groupfit_seconds,
+            "group_fit_s":groupfit_seconds,
             "integral_vehicle_dispatch":False}
         out["methods"][label]=entry
     multi=multiscale_adapted_sparse(a,b,C,d["coord_src"],d["coord_tgt"],coarse_K=km)
@@ -323,13 +326,13 @@ def write_results(out,data):
         keys=list(rows[0])
         w=csv.DictWriter(f,fieldnames=keys)
         w.writeheader();w.writerows(rows)
-    xdata=sorted(set((x["source_nodes"]*x["target_nodes"],x["limit"]) for x in rows))
     fig,axes=plt.subplots(1,2,figsize=(14,5.8),layout="constrained")
     palette={"full_exact_min_cost":"#333333","flat_sinkhorn":"#659777",
       "Hard_PQ":"#336f9c","Soft_PQ":"#d58945",
       "coarse_to_fine_sparse_adapted":"#806db5",
       "OTT_LRSinkhorn_rank8":"#cb6b73",
-      "OTT_LRSinkhorn_rank16":"#a1a653"}
+      "OTT_LRSinkhorn_rank16":"#a1a653",
+      "OTT_LRSinkhorn_rank32":"#a56295"}
     for method,color in palette.items():
         selected=[r for r in rows if r["method"]==method and r["feasible"] and
                   r["gap_pct"] is not None]
@@ -337,7 +340,7 @@ def write_results(out,data):
         xs=[];ys=[];ts=[]
         for size in SIZES:
             rr=[r for r in selected if r["limit"]==(size if size else "FULL")]
-            if rr:
+            if len(rr)==len(DATES_SELECTED):
                 xs.append(float(np.mean([r["source_nodes"]*r["target_nodes"] for r in rr])))
                 ys.append(float(np.mean([r["gap_pct"] for r in rr])))
                 ts.append(float(np.mean([r["wall_s"] for r in rr])))
@@ -362,10 +365,10 @@ def write_results(out,data):
        "对比两个预设六月日期（06-05、06-26）、三组规模（前150供给/需求站、前350供给/需求站、全市非零站点）。这些日期在先前分析中已使用，不能作为新的盲测。",
        "",
        "## 实现忠实性声明",
-       "- Low-Rank Sinkhorn：直接调用 **OTT-JAX 0.6.0** 的 LRSinkhorn，使用自定义原始距离成本矩阵，rank=8和16。这是官方库对Scetbon–Cuturi–Peyré低秩算法的实现；非负低秩因子不是HiWA组级P/Q。",
+       "- Low-Rank Sinkhorn：直接调用 **OTT-JAX 0.6.0** 的 LRSinkhorn，使用自定义原始距离成本矩阵，rank=8、16和32。这是官方库对Scetbon–Cuturi–Peyré低秩算法的实现；非负低秩因子不是HiWA组级P/Q。",
        "- **粗到细稀疏网络流：自编适配版，不是Gerber–Maggioni 2017或Schmitzer C++ MultiScaleOT原版复现。** 先对供给/需求建立空间簇，粗级求整数最小费用流，再构造细级的局部稀疏运输图；必要时自适应扩大邻接集合，最终求精确整数网络流。",
        "- 由于当前适配版先明确计算n×m成本矩阵，再为稀疏图构建候选边，它**不能宣称O(n)空间**，只可以对比实际稀疏网络流求解时间和边数；若要复现原版MultiscaleOT，须单独接入并验证原作者源码与参数。",
-       "- Hard/Soft、Flat Sinkhorn、精确mincost流均复用本项目上一轮已实现、验证的求解器。",
+       "- Hard/Soft、Flat Sinkhorn、精确mincost流复用本项目上一轮求解器；Hard/Soft时间现计入地理KMeans分组拟合。",
        "- 低秩解作为连续运输，可能不收敛或质量边缘不满足严格物理容差；这些失败保留、不进入有效成绩曲线。",
        "- 所有wall时间只计算求解器调用/局部构图和必要JAX编译，不含数据ZIP下载与读取Parquet，跨框架运行时间仍需更多重复预热后比较。",
        "",
@@ -381,7 +384,7 @@ def write_results(out,data):
         report.append(f"| {row['date'][:10]} | {lim} | {row['source_nodes']}×{row['target_nodes']} | {row['method']} | {row['feasible']} / {row['converged']} | {fmt(row['cost_bike_km'])} | {fmt(row['gap_pct'])} | {fmt(row['wall_s'])} |")
     report += ["","## 后续",
       "1. 若低秩方法未在公平数值容差下收敛，须调节OTT的收敛阈值、迭代次数并冻结新协议后再做新日期验证，不能直接删掉失败方法。",
-      "2. 若低秩、分层的成本与速度不能竞争，研究应如实承认这一点；不能刻意以随机分组/简陋Q替代严肃文献基线。",
+      "2. 若低秩、分层的成本与速度不能竞争应如实承认；自编多尺度先计算完整n×m成本，稀疏运输弧不等于稀疏成本矩阵。",
       "3. 原版Gerber–Maggioni/Schmitzer多尺度求解器未运行，**必须与此适配版分开标识**。",
       "4. 尚未接入SA/DAD的物流适配版；它们原本用于几何空间对齐，不应冒充独立车辆运输算法。",
       "",
