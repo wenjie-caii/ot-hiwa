@@ -1,5 +1,7 @@
 # OT-HiWA
 
+**快速导航 / Quick navigation:** [核心算法](src/) · [Hyser 1000点五折结果](experiments/hyser/expanded_five_trials/results_formal_full1000_Qfixed/final/) · [Hyser 多方法对比](experiments/hyser/expanded_five_trials/results_3D_5D_unified/sa_wa_dad_full1000/) · [DANDI](projects/dandi-000138-hiwa-4d/) · [历史归档与整理清单](CLEANUP.md)
+
 ## Paper
 
 - [GC-HiWA English PDF](papers/GC-HiWA_EN.pdf)
