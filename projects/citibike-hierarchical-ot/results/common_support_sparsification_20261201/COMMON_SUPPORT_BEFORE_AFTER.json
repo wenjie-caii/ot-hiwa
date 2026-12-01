@@ -1,0 +1,443 @@
+{
+  "status": "observational exploratory comparison, reused June dates",
+  "mask": "same symmetric 35%-nearest neighbour union for every solver",
+  "mask_independent_of_optimal_plan": true,
+  "group_K": 4,
+  "epsilon_km": 0.25,
+  "cases": [
+    {
+      "date": "2026-06-05 13:00:00",
+      "limit_per_domain": 150,
+      "n_source": 150,
+      "n_target": 150,
+      "mass_bikes": 2625,
+      "mask_fraction": 0.5054222222222222,
+      "mask_construct_s": 0.0006439609999233653,
+      "knn": 53,
+      "methods": {
+        "Exact": {
+          "before": {
+            "cost": 8420.29,
+            "seconds": 0.028722302000005584,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 8439.485,
+            "seconds": 0.008686896999847704,
+            "status": "valid"
+          }
+        },
+        "Flat Sinkhorn": {
+          "before": {
+            "cost": null,
+            "seconds": 2.107309492000013,
+            "status": "failed"
+          },
+          "after": {
+            "cost": null,
+            "seconds": 1.7392467839998744,
+            "status": "not_converged",
+            "details": {
+              "status": "not_converged",
+              "elapsed_s": 1.738602822999951,
+              "max_prob_marginal_error": 1.7066786780536164e-06
+            }
+          }
+        },
+        "Hard P/Q": {
+          "before": {
+            "cost": 9511.443333563082,
+            "status": "valid",
+            "seconds": 0.05108825299998898
+          },
+          "after": {
+            "cost": null,
+            "seconds": 0.1539032489999954,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 6,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "at least one mandatory group station isolated",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 0.11265723500002878,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        },
+        "Soft P/Q": {
+          "before": {
+            "cost": 9919.895167512423,
+            "status": "valid",
+            "seconds": 0.0540824210000892
+          },
+          "after": {
+            "cost": null,
+            "seconds": 4.702614359999984,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 4,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "not_converged",
+                "1,3": "not_converged",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "not_converged",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 4.6613683460000175,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-06-05 13:00:00",
+      "limit_per_domain": 350,
+      "n_source": 350,
+      "n_target": 350,
+      "mass_bikes": 4345,
+      "mask_fraction": 0.4698857142857143,
+      "mask_construct_s": 0.0023413640000171654,
+      "knn": 123,
+      "methods": {
+        "Exact": {
+          "before": {
+            "cost": 14880.581,
+            "seconds": 0.15641237299996646,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 14882.226,
+            "seconds": 0.04017801700001655,
+            "status": "valid"
+          }
+        },
+        "Flat Sinkhorn": {
+          "before": {
+            "cost": 15473.64242605515,
+            "seconds": 0.022011378999991393,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 15448.72060736304,
+            "seconds": 2.0408041580000145,
+            "status": "valid",
+            "details": {
+              "status": "valid",
+              "elapsed_s": 2.0384627939999973,
+              "max_prob_marginal_error": 3.469104761311473e-08,
+              "iterations": 325
+            }
+          }
+        },
+        "Hard P/Q": {
+          "before": {
+            "cost": 17085.005184398124,
+            "status": "valid",
+            "seconds": 0.02872890899993763
+          },
+          "after": {
+            "cost": null,
+            "seconds": 0.1627053810000234,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 4,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "at least one mandatory group station isolated",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 0.1455529810000371,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        },
+        "Soft P/Q": {
+          "before": {
+            "cost": 17833.735142630205,
+            "status": "valid",
+            "seconds": 0.047641770000041106
+          },
+          "after": {
+            "cost": null,
+            "seconds": 7.344269035000025,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 5,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "not_converged",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "3,0": "not_converged",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 7.3271166350000385,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-06-26 13:00:00",
+      "limit_per_domain": 150,
+      "n_source": 150,
+      "n_target": 150,
+      "mass_bikes": 2625,
+      "mask_fraction": 0.48915555555555557,
+      "mask_construct_s": 0.0006916250000585933,
+      "knn": 53,
+      "methods": {
+        "Exact": {
+          "before": {
+            "cost": 8126.088,
+            "seconds": 0.029024729000070693,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 8143.229,
+            "seconds": 0.008539734000123644,
+            "status": "valid"
+          }
+        },
+        "Flat Sinkhorn": {
+          "before": {
+            "cost": 8471.429160125808,
+            "seconds": 0.0054227910000008706,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 8449.707222185505,
+            "seconds": 0.22372557800008508,
+            "status": "valid",
+            "details": {
+              "status": "valid",
+              "elapsed_s": 0.22303395300002649,
+              "max_prob_marginal_error": 2.889424619446218e-08,
+              "iterations": 300
+            }
+          }
+        },
+        "Hard P/Q": {
+          "before": {
+            "cost": 10291.088748282138,
+            "status": "valid",
+            "seconds": 0.025533700999972098
+          },
+          "after": {
+            "cost": null,
+            "seconds": 0.0986453259999962,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 4,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "at least one mandatory group station isolated",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 0.08270634899997731,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        },
+        "Soft P/Q": {
+          "before": {
+            "cost": 9526.566127923337,
+            "status": "valid",
+            "seconds": 0.030990652000014052
+          },
+          "after": {
+            "cost": null,
+            "seconds": 1.290069370000083,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 4,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "not_converged",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 1.274130393000064,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        }
+      }
+    },
+    {
+      "date": "2026-06-26 13:00:00",
+      "limit_per_domain": 350,
+      "n_source": 350,
+      "n_target": 350,
+      "mass_bikes": 4397,
+      "mask_fraction": 0.4668816326530612,
+      "mask_construct_s": 0.0023415279999881022,
+      "knn": 123,
+      "methods": {
+        "Exact": {
+          "before": {
+            "cost": 13472.563,
+            "seconds": 0.16103868100003638,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 13473.971,
+            "seconds": 0.039619148000042514,
+            "status": "valid"
+          }
+        },
+        "Flat Sinkhorn": {
+          "before": {
+            "cost": 14081.583112769302,
+            "seconds": 0.01980167299996083,
+            "status": "valid"
+          },
+          "after": {
+            "cost": 14061.190153978436,
+            "seconds": 2.242605927999989,
+            "status": "valid",
+            "details": {
+              "status": "valid",
+              "elapsed_s": 2.240264400000001,
+              "max_prob_marginal_error": 4.831165552636116e-08,
+              "iterations": 300
+            }
+          }
+        },
+        "Hard P/Q": {
+          "before": {
+            "cost": 17292.894016401715,
+            "status": "valid",
+            "seconds": 0.03142100600007325
+          },
+          "after": {
+            "cost": null,
+            "seconds": 0.20459299099991313,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 4,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,2": "at least one mandatory group station isolated",
+                "1,3": "at least one mandatory group station isolated",
+                "2,0": "at least one mandatory group station isolated",
+                "2,1": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "at least one mandatory group station isolated",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 0.18713028899992423,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        },
+        "Soft P/Q": {
+          "before": {
+            "cost": 15784.109090668433,
+            "status": "valid",
+            "seconds": 0.0535688449999725
+          },
+          "after": {
+            "cost": null,
+            "seconds": 10.120279119000088,
+            "status": "P_infeasible_on_common_mask",
+            "audit": {
+              "valid_group_pairs": 6,
+              "total_group_pairs": 16,
+              "conditional_failures": {
+                "0,1": "at least one mandatory group station isolated",
+                "0,2": "at least one mandatory group station isolated",
+                "0,3": "at least one mandatory group station isolated",
+                "1,0": "at least one mandatory group station isolated",
+                "1,3": "not_converged",
+                "2,0": "at least one mandatory group station isolated",
+                "2,3": "at least one mandatory group station isolated",
+                "3,0": "at least one mandatory group station isolated",
+                "3,1": "not_converged",
+                "3,2": "at least one mandatory group station isolated"
+              },
+              "seconds": 10.1028164170001,
+              "status": "P_infeasible_on_common_mask",
+              "cost": null,
+              "LP_message": "The problem is infeasible. (HiGHS Status 8: model_status is Infeasible; primal_status is None)"
+            }
+          }
+        }
+      }
+    }
+  ]
+}
