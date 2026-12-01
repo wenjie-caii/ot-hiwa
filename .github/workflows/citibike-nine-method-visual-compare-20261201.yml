@@ -1,0 +1,88 @@
+name: CitiBike nine methods same real date all-station heatmaps
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-nine-method-visual-compare-20261201.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  nine-true-methods:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install solvers
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.26,<3" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10"
+      - name: Retrieve verified real 2026-06 CitiBike history
+        run: |
+          python - <<'PY'
+          import hashlib,urllib.request
+          from pathlib import Path
+          url='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          req=urllib.request.Request(url,headers={'User-Agent':'academic-citibike-nine-model-ot-compare/1.0'})
+          dest=Path('/tmp/202606-citi-bike-nyc-stats.parquet')
+          h=hashlib.sha256();size=0
+          with urllib.request.urlopen(req,timeout=420) as src,dest.open('wb') as out:
+              while True:
+                  blob=src.read(8<<20)
+                  if not blob:break
+                  h.update(blob);out.write(blob);size+=len(blob)
+          assert size==109289362,size
+          assert h.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('SOURCE_HASH_VERIFIED')
+          PY
+      - name: Reproduce nine model plans and all point heatmaps
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/render_all_grouping_comparison_20261201.py \
+            --parquet /tmp/202606-citi-bike-nyc-stats.parquet \
+            --output projects/citibike-hierarchical-ot/results/nine_method_comparison_20261201 \
+            --comparison-csv projects/citibike-hierarchical-ot/results/grouping_baselines_20261130/CITIBIKE_GROUPING_BASELINE_ALL_DATES.csv
+      - name: Scientific audit
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=Path('projects/citibike-hierarchical-ot/results/nine_method_comparison_20261201')
+          d=json.loads((p/'NINE_MODEL_COMPARISON_AUDIT.json').read_text())
+          assert len(d['models'])==3
+          for row in d['models']:
+              assert len(row['method_costs'])==9
+              assert row['n_source']>500 and row['n_target']>500
+              for suffix in ['_K4_NINE_METHODS_AGGREGATED.png','_K4_NINE_METHODS_ALL_POINTS_APPENDIX.png']:
+                  f=p/(row['date']+suffix)
+                  assert f.stat().st_size>50000,(f,f.stat().st_size)
+          print('AUDIT_NINE_MODELS_SAME_REAL_SOURCE_ALL_PANELS_PASS')
+          PY
+      - name: Commit reproducible figures and report
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          p=projects/citibike-hierarchical-ot/results/nine_method_comparison_20261201
+          git add -- "$p"/*.png "$p"/*.md "$p"/*.json
+          if ! git diff --cached --quiet; then
+            git commit -m 'Add auditable same-day nine-way actual flow heatmaps for Exact Flat KMeans FCM GMM Random'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-NINE-METHODS-REAL-POINTWISE-COMPARISON-20261201
+          path: projects/citibike-hierarchical-ot/results/nine_method_comparison_20261201
+          if-no-files-found: warn
