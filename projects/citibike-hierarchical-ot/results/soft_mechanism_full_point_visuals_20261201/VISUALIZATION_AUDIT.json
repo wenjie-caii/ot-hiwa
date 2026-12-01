@@ -1,0 +1,102 @@
+{
+  "raw_source": "CityBikes 2026-06 real station inventory",
+  "assumed_target": "half station capacity",
+  "strict_full_point_matrix": true,
+  "sankey_main_mass_threshold": 0.995,
+  "note": "Historical June already explored. Pointwise exact-coupling deviation not operator ground truth.",
+  "records": [
+    {
+      "date": "2026-06-20 13:00:00",
+      "scenario": "soft_win",
+      "tag": "0620_soft_win_K4",
+      "n_source": 672,
+      "n_target": 614,
+      "mass_bikes": 5355,
+      "exact_cost": 13858.982,
+      "hard_cost": 19941.533014865818,
+      "soft_cost": 17895.65840646971,
+      "soft_gain_pct": 10.25936474829177,
+      "sankey": {
+        "Hard": {
+          "shown_edges": 133604,
+          "all_positive_edges": 235009,
+          "displayed_mass_fraction": 0.995000182547264
+        },
+        "Soft": {
+          "shown_edges": 158307,
+          "all_positive_edges": 295670,
+          "displayed_mass_fraction": 0.9950002133889327
+        }
+      },
+      "errors": {
+        "full_pair_count": 412608,
+        "L1_hard_exact": 10140.230033669524,
+        "L1_soft_exact": 9822.333934400958,
+        "total_variation_hard": 0.9468001898851096,
+        "total_variation_soft": 0.9171180144165227
+      }
+    },
+    {
+      "date": "2026-06-02 13:00:00",
+      "scenario": "soft_loss",
+      "tag": "0602_soft_loss_K4",
+      "n_source": 678,
+      "n_target": 906,
+      "mass_bikes": 6326,
+      "exact_cost": 11161.585,
+      "hard_cost": 14020.947574577665,
+      "soft_cost": 15244.76082851719,
+      "soft_gain_pct": -8.72846323281676,
+      "sankey": {
+        "Hard": {
+          "shown_edges": 112535,
+          "all_positive_edges": 266563,
+          "displayed_mass_fraction": 0.9950000789617002
+        },
+        "Soft": {
+          "shown_edges": 182438,
+          "all_positive_edges": 426317,
+          "displayed_mass_fraction": 0.9950001336996563
+        }
+      },
+      "errors": {
+        "full_pair_count": 614268,
+        "L1_hard_exact": 11262.62757824424,
+        "L1_soft_exact": 11373.808234829905,
+        "total_variation_hard": 0.8901855499718812,
+        "total_variation_soft": 0.8989731453390694
+      }
+    },
+    {
+      "date": "2026-06-11 13:00:00",
+      "scenario": "near_tie",
+      "tag": "0611_near_tie_K4",
+      "n_source": 722,
+      "n_target": 902,
+      "mass_bikes": 5940,
+      "exact_cost": 15594.594,
+      "hard_cost": 18569.356718867333,
+      "soft_cost": 18919.43615960775,
+      "soft_gain_pct": -1.8852534637601113,
+      "sankey": {
+        "Hard": {
+          "shown_edges": 131969,
+          "all_positive_edges": 310508,
+          "displayed_mass_fraction": 0.9950001197594088
+        },
+        "Soft": {
+          "shown_edges": 214034,
+          "all_positive_edges": 458795,
+          "displayed_mass_fraction": 0.9950000359465212
+        }
+      },
+      "errors": {
+        "full_pair_count": 651244,
+        "L1_hard_exact": 10930.050608087173,
+        "L1_soft_exact": 11030.113192563918,
+        "total_variation_hard": 0.9200379299736677,
+        "total_variation_soft": 0.9284607064447743
+      }
+    }
+  ]
+}
