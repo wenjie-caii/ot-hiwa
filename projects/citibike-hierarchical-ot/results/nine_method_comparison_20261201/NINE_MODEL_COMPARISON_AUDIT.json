@@ -1,0 +1,65 @@
+{
+  "confirmed": "reproduced same-date actual stock and every established model cost",
+  "dates_not_blind": true,
+  "same_supply_and_demand_nodes_within_each_date": true,
+  "same_kmeans_primary_group_order_all_models": true,
+  "mass_preserved_all_visual_bins": true,
+  "source": "CityBikes June 2026",
+  "half_full_target": "ASSUMED not observed operator dispatch",
+  "models": [
+    {
+      "date": "2026-06-20",
+      "K": 4,
+      "mass_bikes": 5355,
+      "n_source": 672,
+      "n_target": 614,
+      "method_costs": {
+        "Exact": 13858.982,
+        "Flat Sinkhorn": 14655.056319716914,
+        "KMeans Hard": 19941.533014865818,
+        "KMeans Soft": 17895.65840646971,
+        "FCM Hard": 19639.74408680523,
+        "FCM Soft": 18656.41286458016,
+        "GMM Hard": 20763.30368429982,
+        "GMM Soft": 18310.084686381033,
+        "Random Hard": 15252.241261858991
+      }
+    },
+    {
+      "date": "2026-06-02",
+      "K": 4,
+      "mass_bikes": 6326,
+      "n_source": 678,
+      "n_target": 906,
+      "method_costs": {
+        "Exact": 11161.585,
+        "Flat Sinkhorn": 12177.221643390854,
+        "KMeans Hard": 14020.947574577665,
+        "KMeans Soft": 15244.76082851719,
+        "FCM Hard": 13796.552609018814,
+        "FCM Soft": 14621.091713321832,
+        "GMM Hard": 15967.206377318218,
+        "GMM Soft": 14976.479005307257,
+        "Random Hard": 13408.983838512511
+      }
+    },
+    {
+      "date": "2026-06-11",
+      "K": 4,
+      "mass_bikes": 5940,
+      "n_source": 722,
+      "n_target": 902,
+      "method_costs": {
+        "Exact": 15594.594,
+        "Flat Sinkhorn": 16490.721708406294,
+        "KMeans Hard": 18569.356718867333,
+        "KMeans Soft": 18919.43615960775,
+        "FCM Hard": 18446.273484665886,
+        "FCM Soft": 18452.865571534738,
+        "GMM Hard": 19722.482889601437,
+        "GMM Soft": 19581.792081446554,
+        "Random Hard": 17045.968670761296
+      }
+    }
+  ]
+}
