@@ -1,0 +1,97 @@
+name: CitiBike REAL full point-level Sankey, coupling and error visualization
+on:
+  push:
+    branches:
+      - experiment/citibike-large-data-preflight-20261119
+    paths:
+      - .github/workflows/citibike-soft-mechanism-full-point-figures-20261201.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  authenticated-full-point-figures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 65
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      MKL_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+      NUMEXPR_NUM_THREADS: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install original audited real-stock analysis environment
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.26,<3" "scipy>=1.12" "scikit-learn>=1.4" "matplotlib>=3.8" "pyarrow>=15" "ortools>=9.10"
+      - name: Download VERIFIED official-compatible actual historical stock
+        run: |
+          python - <<'PY'
+          import hashlib,urllib.request
+          from pathlib import Path
+          url='https://data.citybik.es/dumps/by-network/2026/202606-citi-bike-nyc-stats.parquet'
+          req=urllib.request.Request(url,headers={'User-Agent':'academic-noncommercial-research-citibike-soft-figures/1.0'})
+          dest=Path('/tmp/202606-citi-bike-nyc-stats.parquet')
+          sha=hashlib.sha256();size=0
+          with urllib.request.urlopen(req,timeout=420) as src,dest.open('wb') as out:
+              while True:
+                  blob=src.read(8<<20)
+                  if not blob:break
+                  sha.update(blob);out.write(blob);size+=len(blob)
+          assert size==109289362,size
+          assert sha.hexdigest()=='ec50b1797c08b11bf79593aaa588a54a35d0effb4c1e00add6e7dd84ba394576'
+          print('VERIFIED_CITYBIKES_PARQUET',size,sha.hexdigest())
+          PY
+      - name: Compute REAL full station flow matrices and render all visual comparisons
+        run: |
+          python -u projects/citibike-hierarchical-ot/code/render_full_point_soft_mechanism_20261201.py \
+            --parquet /tmp/202606-citi-bike-nyc-stats.parquet \
+            --out projects/citibike-hierarchical-ot/results/soft_mechanism_full_point_visuals_20261201
+      - name: Scientific audit of exact same snapshots all station pairs and pictures
+        run: |
+          python - <<'PY'
+          import json,numpy as np
+          from pathlib import Path
+          p=Path('projects/citibike-hierarchical-ot/results/soft_mechanism_full_point_visuals_20261201')
+          d=json.loads((p/'VISUALIZATION_AUDIT.json').read_text())
+          assert len(d['records'])==3
+          for r in d['records']:
+              tag=r['tag'];q=p/tag
+              z=np.load(q/(tag+'_FULL_POINT_DATA.npz'))
+              assert z['Gamma_exact'].shape==(r['n_source'],r['n_target'])
+              assert z['Gamma_soft'].shape==z['Gamma_exact'].shape==z['Gamma_hard'].shape
+              assert np.array_equal(z['Gamma_exact'].sum(1),z['a'])
+              assert np.array_equal(z['Gamma_exact'].sum(0),z['b'])
+              assert r['sankey']['Hard']['displayed_mass_fraction']>=.995-1e-6
+              assert r['sankey']['Soft']['displayed_mass_fraction']>=.995-1e-6
+              for suffix in ('_01_SPATIAL_TO_POINT_SANKEY.png',
+                             '_02_GROUP_P_C_HEATMAP.png',
+                             '_03_FULL_POINT_COUPLING_HEATMAP.png',
+                             '_04_FULL_POINT_ERROR_IMPROVEMENT_HEATMAP.png'):
+                  f=q/(tag+suffix)
+                  assert f.stat().st_size>60000,(f,f.stat().st_size)
+          print('AUDIT_PASS_3_REAL_DATES_ALL_STATIONS_12_FIGURES')
+          PY
+      - name: Commit human-readable report and figures, not private/raw snapshot data
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          p=projects/citibike-hierarchical-ot/results/soft_mechanism_full_point_visuals_20261201
+          git add -- "$p/OBSIDIAN_VISUALIZATION_REPORT.md" "$p/VISUALIZATION_AUDIT.json"
+          git add -- "$p"/*/*.png
+          if ! git diff --cached --quiet; then
+            git commit -m 'Publish real CitiBike all-station Hard Soft exact Sankey and full coupling error figures with audit'
+            git pull --rebase origin experiment/citibike-large-data-preflight-20261119
+            git push origin HEAD:experiment/citibike-large-data-preflight-20261119
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: CITIBIKE-REAL-FULL-POINT-SOFT-HARD-MECHANISM-FIGURES
+          path: projects/citibike-hierarchical-ot/results/soft_mechanism_full_point_visuals_20261201
+          if-no-files-found: warn
