@@ -1,128 +1,91 @@
 % !TeX program = xelatex
-\documentclass{article}
-
-% Use the same ICLR style file as the main GCOT manuscript.
-% The standalone methods draft needs the contents entries disabled by the style.
-\let\gcotAddContentsLine\addcontentsline
-\usepackage{iclr2025_conference}
-\let\addcontentsline\gcotAddContentsLine
-\usepackage[UTF8,heading=true,fontset=none]{ctex}
-\setmainfont{Times New Roman}
-\setmonofont{Consolas}
-\setCJKmainfont[BoldFont=SimHei,ItalicFont=KaiTi]{SimSun}
-\setCJKsansfont{SimHei}
-\setCJKmonofont{FangSong}
-\ctexset{section={format=\large\bfseries\raggedright},subsection={format=\normalsize\bfseries\raggedright}}
-\usepackage{amsmath,graphicx,tikz}
-\usetikzlibrary{arrows.meta}
-\usepackage{unicode-math}
-\setmathfont{XITS Math}
-\usepackage[hidelinks,bookmarksnumbered,pdftitle={GCOT 方法部分初稿}]{hyperref}
-
-\setcitestyle{numbers,square}
-\raggedbottom
+% GCOT methodology manuscript — compile twice with XeLaTeX.
+\documentclass[UTF8,11pt,a4paper,fontset=fandol]{ctexart}
+\usepackage[a4paper,top=24mm,bottom=26mm,left=25mm,right=25mm,headheight=15pt]{geometry}
+\usepackage{fontspec,amsmath,amssymb,graphicx,tikz,xcolor,booktabs,tabularx,enumitem,fancyhdr,hyperref,float}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\IfFontExistsTF{Libertinus Serif}{\setmainfont{Libertinus Serif}}{\setmainfont{Liberation Serif}}
+\IfFontExistsTF{Noto Serif CJK SC}{\setCJKmainfont[BoldFont=Noto Serif CJK SC Bold]{Noto Serif CJK SC}\setCJKsansfont{Noto Sans CJK SC}}{}
+\definecolor{ink}{HTML}{20394A}
+\definecolor{accent}{HTML}{346477}
+\definecolor{muted}{HTML}{606E76}
+\definecolor{wash}{HTML}{F0F5F6}
+\definecolor{rulec}{HTML}{C9D5D9}
+\hypersetup{colorlinks=true,linkcolor=ink,citecolor=accent,urlcolor=accent,pdftitle={GCOT 方法章节}}
+\ctexset{section={format=\Large\bfseries\color{ink},beforeskip=18pt,afterskip=10pt},subsection={format=\large\bfseries\color{ink},beforeskip=15pt,afterskip=7pt},subsubsection={format=\normalsize\bfseries\color{accent},beforeskip=10pt,afterskip=4pt}}
+\setlength{\parindent}{2em}\setlength{\parskip}{3pt}\linespread{1.16}\raggedbottom
+\setlist[enumerate]{leftmargin=2.3em,itemsep=2pt,topsep=4pt}
+\setcounter{tocdepth}{3}\setcounter{secnumdepth}{3}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\small\sffamily\color{muted} GCOT / METHODOLOGY}
+\fancyhead[R]{\small\color{muted} 方法章节 · 修订稿}
+\fancyfoot[C]{\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
 \DeclareMathOperator{\SO}{Sinkhorn}
 \DeclareMathOperator{\proj}{Proj}
-\newcommand{\R}{\mathbb{R}}
+\newcommand{\R}{\mathbb R}
 \newcommand{\Ospace}{\mathcal O(d)}
 \newcommand{\one}{\mathbf 1}
 \newcommand{\negent}{\mathcal E}
-
-\title{\raggedright GCOT: Unsupervised Structured Alignment via Group-Conditioned Optimal Transport}
-\author{\normalfont 方法部分初稿}
-
-% Use the unruled layout and set the header to describe this local draft.
-\iclrfinalcopy
+\renewcommand{\contentsname}{方法章节结构}
 \begin{document}
-\maketitle
-\fancyhead{}
-\fancyhead[L]{\small GCOT}
-\fancyhead[R]{\small 方法部分初稿}
-
-\section*{方法章节修订纲领}
-
-\noindent{\small 本页为内部写作纲领，列出拟采用的正式论文结构与修订方向；后续正文仍保留当前版本，尚未按此重排。}
-
-\subsection*{核心研究问题}
-在源域与目标域缺乏显式配对、潜在群组可能重叠且样本归属具有不确定性的情况下，如何利用连续群组隶属度构造分层最优传输，在保留潜在群组结构的同时改善样本层面的跨域对应关系？改善对应关系是待理论分析与实验验证的研究目标，而非预先成立的结论。
-
-\subsection*{方法主线}
-\[
- (X,Y)\longrightarrow (A,B)
- \longrightarrow \{\alpha^{(k)},\beta^{(l)}\}
- \longrightarrow (P,\{Q_{kl}\})
- \longrightarrow \Gamma=\sum_{k,l}P_{kl}Q_{kl}.
-\]
-两域独立学习软群组表示，构造条件经验测度；群组级耦合 $P$ 决定组对间质量，条件样本级耦合 $Q_{kl}$ 刻画组对内部运输，二者交替更新并合成样本联合计划 $\Gamma$。固定跨域代价即可定义完整模型；共享正交映射 $R$ 与 ADMM 共识求解仅作为代价依赖几何参数时的扩展。
-
-\subsection*{拟采用的正式方法章节结构}
-
-\noindent\textbf{3.1 Problem Formulation（问题设定）}\\
-明确研究对象、无配对假设、潜在群组重叠与归属不确定性，解释硬分组及不区分群组的全局运输可能存在的局限，给出方法总体框架、输入与输出。
-
-\medskip
-\noindent\textbf{3.2 Soft Group Representation（软群组表示）}\\
-定义连续隶属度、独立原型学习及条件经验测度，解释软分组为何能够表达多重归属，以及 one-hot 隶属度下的硬分组退化情形。
-
-\medskip
-\noindent\textbf{3.3 Group-Conditioned Optimal Transport（群组条件最优传输）}\\
-作为全文方法核心，建立群组级与条件样本级耦合，推导两层目标、联合运输计划与诱导样本边缘，解释组先验、组对质量与有效熵温度的数学含义。区分层级结构、软隶属度与正则化各自的作用。
-
-\medskip
-\noindent\textbf{3.4 Optimization and Geometric Alignment（优化与几何对齐）}\\
-先给出固定代价的交替 Sinkhorn 求解，再引入可选的共享正交映射与局部共识更新，说明算法流程、停止条件及输出。详细梯度、Sinkhorn 与 ADMM 推导移至附录。
-
-\medskip
-\noindent\textbf{3.5 Theoretical Properties（理论性质）}\\
-分析诱导样本边缘、硬分组退化、群组结构可辨识性、正则参数与群组数量的关系，以及计算复杂度和适用条件。区分已证明的性质与待验证的软分组优势，不将子问题可解或数值停止等同于联合全局最优。
-
-\subsection*{修订原则与材料分配}
-正文集中回答为什么需要该模型、如何建模、如何求解及其具有什么性质；HiWA 作为对照参照，不再主导方法叙述。详细推导、实现参数、训练信息边界和历史实验协议放入附录；评价指标、消融设计及 Hyser 等实际数据结果归入实验章节。优先审查核心目标及其与现有代码的一致性，再重写正文和方法图；不在写作修订中未经验证地改变现有算法或宣称实验优势。
-
+\thispagestyle{empty}
+\noindent{\small\sffamily\color{accent} RESEARCH MANUSCRIPT \quad / \quad METHODOLOGY}
+\par\vspace{10pt}
+\noindent{\LARGE\bfseries\color{ink} GCOT: Unsupervised Structured Alignment\\ via Group-Conditioned Optimal Transport}\par\vspace{6pt}
+\noindent{\large\color{muted} 群组条件最优传输的无监督结构化对齐}\par\vspace{5pt}
+\noindent\textcolor{rulec}{\rule{\linewidth}{0.7pt}}
+\par\smallskip
+\noindent\textbf{研究问题：} 在两域无显式配对、潜在群组可能重叠且样本归属不确定的情况下，如何利用连续群组隶属度构造分层最优传输，以描述群组结构和样本对应？改善真实对应是待检验的研究目标，而非模型定义本身保证的结果。
+\par\smallskip
+\noindent\textbf{方法主线：} 软群组表示 $\to$ 群组条件最优传输 $\to$ 联合运输计划。共享正交映射只在需要学习跨域几何代价时引入。
+{\small\setlength{\parskip}{0pt}\linespread{0.91}\selectfont\tableofcontents}
 \clearpage
-\tableofcontents
-\clearpage
+\setcounter{section}{2}
+\section{Methodology / 方法}\label{sec:body}
+\subsection{Problem Formulation / 问题设定}\label{sec:setup}\label{sec:overview}
+\subsubsection{研究对象与结构假设}
+设两域仅提供未配对的样本集合。我们希望估计的是两域之间的质量分配关系，而不预先假定一一身份配对或群组编号对应。全局 OT 可以直接估计样本耦合，却不显式记录质量经过哪些潜在群组；硬分组的层级模型则把样本归属限制为唯一组。对于边界、混合状态或连续变化的样本，这一限制可能造成不必要的离散化。GCOT 保留连续的归属权重，使群组结构能够作为条件运输的输入，而不是固定样本配对的先验答案。
 
+本文延续 HiWA 的层级运输框架\cite{lee2019}，其具体差异在于条件分布由软隶属度而非互斥支持构造。这里不假设软群组一定是真实类别，也不预设其一定优于硬分组；其作用需要通过受控消融与独立真值验证。
 
-\section{方法总览}\label{sec:overview}
+\subsubsection{输入、输出与代价空间}
+给定预处理后的 $X=[x_1,\ldots,x_n]$、$Y=[y_1,\ldots,y_m]$，分别从原始观测 $u_i,v_j$ 经 $f_X,f_Y$ 得到。两域各取 $K$ 个潜在群组，给定有限代价 $D_0\in\R^{n\times m}$，它不要求原始观测具有相同维数。若选用共享正交代价，则要求表示空间均为 $\R^d$，并有 $D_{ij}(R)=\|Rx_i-y_j\|_2^2$。模型输出群组耦合 $P$、条件耦合 $\{Q_{kl}\}$ 以及联合计划 $\Gamma$；仅几何扩展额外输出 $R$。所有预处理参数应由训练协议允许的数据估计并固定；已知真值用于独立评价。
 
-给定两个无配对经验分布，群组条件最优传输（Group-Conditioned Optimal Transport，GCOT）要解决的是\textbf{如何在潜在群组之间及其内部组织样本质量的运输}。对含有多个重叠局部成分的数据，只在完整点云之间求一个传输矩阵，会把不同组对的运输质量与成本全部合在一起。GCOT 先用群组级耦合 $P$ 决定每个源组应向各目标组发送多少质量，再用条件计划 $Q_{kl}$ 描述这份质量在组对 $(k,l)$ 内如何分配到样本对。两层计划合成样本联合计划 $\Gamma=\sum_{k,l}P_{kl}Q_{kl}$。因此，方法同时保留群组对应、组对内样本运输和最终的样本联合质量。
+全文以 $i,j$ 索引样本，$k,l$ 索引群组，$A\in\R^{n\times K},B\in\R^{m\times K}$ 为行随机隶属矩阵，$\alpha^{(k)},\beta^{(l)}$ 为条件边缘。$\one$ 表示维数相容的全一向量，$\langle U,V\rangle=\sum_{ij}U_{ij}V_{ij}$，上标 $t$ 表示迭代轮次。
 
-分层模型需要一个跨域样本代价。当两域的样本距离已经可以比较时，可直接给定该代价，拟合的对象就是 $P$ 与 $\{Q_{kl}\}$。当两域坐标系可能不同而表示维数相同时，本文进一步尝试使用共享正交映射 $R$ 构造代价 $D_{ij}(R)=\|Rx_i-y_j\|_2^2$。这一选择允许模型检验旋转或反射是否能使组内几何更一致，同时把同一个几何模型用于各组对。是否学习 $R$ 取决于代价的设定；群组运输、组内运输及其联合计划在固定代价时仍有完整定义。图~\ref{fig:route} 展示含几何更新的求解实例。
+\subsubsection{总体框架}
+图~\ref{fig:route} 概括模型：先独立学习两域群组，继而估计组对总质量与其内部样本分配，最后边缘化群组变量获得样本联合分布。固定代价时上述定义已闭合；几何参数不改变两层耦合的基本约束。
 
-\begin{figure}[p]
-  \centering
-  \resizebox{\linewidth}{!}{\input{gcot-method-map-figure.tex}}
-  \caption[GCOT 分层传输与几何更新]{GCOT 的分层传输与几何更新。两域先构造各组的概率边缘。条件计划 $Q_{kl}$ 给出组对代价，群组级计划 $P$ 为这些组对分配质量。图中同时展示代价依赖正交映射时的共识求解。最终由 $P$ 和 $\{Q_{kl}\}$ 合成 $\Gamma$，拟合的 $R$ 另可用于源域坐标变换。$\operatorname{SK}$ 表示熵正则 Sinkhorn 求解，$u_K=\mathbf1_K/K$。}
-  \label{fig:route}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm,scale=0.78,transform shape,>=Stealth, every node/.style={font=\small}, flow/.style={-{Stealth[length=2mm]},draw=accent,line width=.65pt}, stage/.style={draw=rulec,rounded corners=2pt,fill=white,align=center,minimum height=.85cm,text width=9.4cm,inner sep=4pt}, pair/.style={draw=rulec,rounded corners=2pt,fill=white,align=center,minimum height=1cm,text width=3.4cm,inner sep=4pt}]
+\node[stage] (data) at (0,0) {\textbf{两域无配对样本} \quad $X,Y$};
+\node[stage] (soft) at (0,-1.32) {\textbf{软群组表示} \quad $A,B\longrightarrow\{\alpha^{(k)},\beta^{(l)}\}$\\[-1pt]{\footnotesize 独立原型学习、条件经验测度}};
+\node[font=\bfseries\small\color{ink}] (core) at (0,-2.72) {群组条件最优传输};
+\node[pair] (p) at (-2.62,-3.63) {\textbf{群组级运输 $P$}\\\footnotesize 决定组对质量};
+\node[pair] (q) at (2.62,-3.63) {\textbf{条件样本级运输 $Q_{kl}$}\\\footnotesize 决定组内分配};
+\draw[flow] ([yshift=4pt]p.east) -- node[above,font=\scriptsize]{质量} ([yshift=4pt]q.west);
+\draw[flow] ([yshift=-4pt]q.west) -- node[below,font=\scriptsize]{代价} ([yshift=-4pt]p.east);
+\node[draw=accent,dashed,rounded corners=2pt,align=center,minimum width=8.8cm,inner sep=5pt,font=\footnotesize] (geo) at (0,-4.80) {可选几何扩展：$D_{ij}(R)=\|Rx_i-y_j\|_2^2$，共识更新 $R$};
+\begin{scope}[on background layer]
+\node[fill=wash,rounded corners=4pt,fit=(core)(p)(q)(geo),inner sep=8pt] (bg) {};
+\end{scope}
+\draw[flow] (data) -- (soft); \draw[flow] (soft.south) -- (bg.north);
+\draw[flow,dashed] (geo.north -| q.south) -- (q.south);
+\node[stage,fill=wash,draw=accent] (gamma) at (0,-6.35) {\textbf{联合运输计划}\quad $\displaystyle\Gamma=\sum_{k,l}P_{kl}Q_{kl}$};
+\draw[flow] (bg.south) -- (gamma.north);
+\node[align=center] (theory) at (-2.45,-7.95) {\textbf{理论分析}\\\footnotesize 性质与适用条件};
+\node[align=center] (exp) at (2.45,-7.95) {\textbf{实验验证}\\\footnotesize 结构恢复与样本对应};
+\draw[flow] (gamma.south) -- ++(0,-.25) -| (theory.north);\draw[flow] (gamma.south) -- ++(0,-.25) -| (exp.north);
+\end{tikzpicture}
+\caption{GCOT 方法总览。连续隶属度构造条件经验测度，组级耦合与条件样本级耦合通过质量和代价相互更新，合成为联合运输计划。虚线模块仅在需要几何调整时启用。}\label{fig:route}
 \end{figure}
 
-第一阶段回答每个组由哪些样本贡献质量。两域各自学习软隶属度，并在组内归一化为条件概率边缘。一个处在边界的样本可以向多个候选组提供质量，这些不同边缘随后约束各组对的 $Q_{kl}$。在此阶段，两域组编号没有预先对应。
-
-第二阶段回答组间质量和组内质量怎样相互制约。给定样本代价后，条件计划将其汇总为每个组对的单位质量成本；群组级耦合再依据这些成本调整 $P_{kl}$。在本文所用的未加权组内熵目标下，改变 $P_{kl}$ 还会改变下一轮组内问题的有效温度。这个反馈是分层求解的核心。选择同时学习 $R$ 时，局部计划还为几何更新提供加权信息，共识步骤将局部拟合汇总为共享代价参数。求解完成后，应分别解读 $P$、$\{Q_{kl}\}$、$\Gamma$ 及采用几何扩展时的 $R$；这些输出各自需要与相应的评价对象核对。
-
-\clearpage
-
-\section{模块与理论}\label{sec:body}
-
-\subsection{问题设定与记号}\label{sec:setup}
-
-为明确分层运输所使用的代价空间，记原始观测为 $u_i,v_j$，两域固定后的预处理为 $x_i=f_X(u_i)$ 与 $y_j=f_Y(v_j)$。本文把预处理后的样本存为列向量，所以 $X\in\R^{d\times n}$、$Y\in\R^{d\times m}$。代码按行存样本，相应的矩阵操作写为 \texttt{X @ R.T}。共同维数 $d$ 指用于比较距离的表示维数，原始通道数可以不同。评估新样本时，先用拟合集估计 $f_X,f_Y$，再固定这些参数。若评价在原始目标单位进行，还需使用明确的逆映射或在目标参考库中检索原始记录。
-
-当选择用正交几何参数构造跨域距离时，记 $\mathcal O(d)=\{R:R^\top R=I_d\}$。这个约束使共享变换在所用表示内保持欧氏距离。对任意两个源点，
-\begin{equation}
- \|Rx_i-Rx_r\|_2^2
- = (x_i-x_r)^\top R^\top R(x_i-x_r)
- = \|x_i-x_r\|_2^2 .
- \label{eq:isometry}
-\end{equation}
-$\mathcal O(d)$ 包含旋转与反射，模型中没有单独的平移、逐轴缩放或样本特异变形参数。中心化、白化、尺度归一化与辅助投影各自改变所用表示，因而需要记录，以便判断式~\eqref{eq:isometry} 在哪个空间有意义。拟合时仅使用协议允许的训练信息。已知生成变换、同步样本索引和行为标签用于回答不同的评价问题，须依各自协议说明使用时点。
-
-全文以 $i,j$ 索引样本，以 $k,l$ 索引群组，两域均设 $K$ 个潜在群组。源、目标的隶属矩阵分别是 $A\in\R^{n\times K}$ 和 $B\in\R^{m\times K}$。由它们构造的 $\alpha^{(k)}$、$\beta^{(l)}$ 是组内概率边缘，决定哪些质量进入 $Q_{kl}\in\R^{n\times m}$。外层 $P\in\R^{K\times K}$ 分配各组对的总质量。$R_{kl}$ 指局部映射，$R$ 指共享映射。记 $\one_r$ 为 $r$ 维全一向量，维数明确时写作 $\one$。矩阵内积记为 $\langle U,V\rangle=\sum_{ij}U_{ij}V_{ij}$，对应的范数为 $\|\cdot\|_F$。上标 $t$ 表示外层轮次。
-
-\subsection{模块一：从样本构造软群组分布}\label{sec:groups}
-
-对齐阶段需要知道每个群组由哪些样本构成，以及每个样本贡献多少质量。为保留边界样本的多重归属，我们在源域引入 $K$ 个原型 $C^X=[c_1^X,\ldots,c_K^X]\in\R^{d\times K}$，将样本与原型的内积沿一行归一化为
+\subsection{Soft Group Representation / 软群组表示}\label{sec:groups}
+\subsubsection{连续隶属度与原型学习}
+将源样本索引 $I$ 与潜在组编号 $U$ 视为离散随机变量，令 $A_{ik}=\Pr(U=k\mid I=i)$。每一行描述给定样本的归属分布，而不是目标配对概率。为保留边界样本的多重归属，我们在源域引入 $K$ 个原型 $C^X=[c_1^X,\ldots,c_K^X]\in\R^{d\times K}$，将样本与原型的内积沿一行归一化为
 \begin{equation}
  A_{ik}=\frac{\exp(x_i^\top c_k^X)}{\sum_{r=1}^K\exp(x_i^\top c_r^X)} .
  \label{eq:membership}
@@ -137,25 +100,9 @@ $\mathcal O(d)$ 包含旋转与反射，模型中没有单独的平移、逐轴�
 \end{equation}
 第一项是所有样本的平方重构误差。第二项取 $\lambda_h\geq0$，在重构误差相同时偏好较分散的行隶属度，约定 $0\log0=0$。熵项的作用以每个样本为单位。例如，若所有原型都相同，各行就都均匀，各条件组也完全相同。组是否可区分仍由重构目标、数据几何和拟合结果共同决定。
 
-优化式~\eqref{eq:prototype} 时，一个原型的移动既改变重构中的向量，也改变该向量的权重。为保留这两条导数路径，将 $C^X$ 简写为 $C$，并记 $Z=X^\top C$、$E=AC^\top-X^\top$。由乘积法则，
-\[
- \mathrm dE=(\mathrm dA)C^\top+A\,\mathrm dC^\top,\qquad
- \mathrm dZ=X^\top\mathrm dC .
-\]
-所以平方重构项的微分 $2\langle E,\mathrm dE\rangle$ 一方面直接给出 $\langle 2E^\top A,\mathrm dC\rangle$，另一方面给出关于 $\mathrm dA$ 的系数 $2EC$。负熵对 $A_{ik}$ 的导数为 $\log A_{ik}+1$，将其加到后一个系数后，再按同一行的 softmax 导数
-\[
- \frac{\partial A_{ik}}{\partial Z_{ir}}
- = A_{ik}\bigl(\mathbf1\{k=r\}-A_{ir}\bigr)
-\]
-传回 $Z$，便得到下列中间量与原型梯度：
-\begin{align}
- V_{ik}&=2(EC)_{ik}+\frac{\lambda_h}{n}(\log A_{ik}+1),\notag\\
- L_{ik}&=A_{ik}\left(V_{ik}-\sum_r A_{ir}V_{ir}\right),\qquad
- \nabla_C\mathcal L_X=2E^\top A+XL .
- \label{eq:proto-grad}
-\end{align}
-其中 $L$ 是相对于 $Z$ 的梯度，间接项 $XL$ 来自 $\langle L,\mathrm dZ\rangle=\langle XL,\mathrm dC\rangle$。归档实现以一次 K-means++ 初始化原型，随后用式~\eqref{eq:proto-grad} 和 L-BFGS-B 更新。实现采用稳定 softmax，并对下溢后的隶属度施加极小正值保护，再按行归一化。归档默认 $\lambda_h=1$、原型迭代上限 300，目标域种子为源域种子加 1。具体运行可覆盖这些值，并记录迭代次数、损失与退出状态。\cite{groupcode}
+原型以 K-means++ 初始化，通过 L-BFGS-B 优化，详细梯度见附录~\ref{app:prototype}。\cite{groupcode}
 
+\subsubsection{从隶属度到条件经验测度}
 原型学习得到的是以样本为条件的组归属概率，而组内传输需要以组为条件的样本概率。为说明这一步的转换，先均匀抽取源样本索引 $I$，再依据该行隶属度抽取组编号 $U$，则
 \[
  \Pr(I=i,U=k)=A_{ik}/n,\qquad
@@ -171,17 +118,17 @@ $\mathcal O(d)$ 包含旋转与反射，模型中没有单独的平移、逐轴�
 \end{align}
 $\delta_z$ 表示位于 $z$ 的单位点质量。分母是对应列的总质量，因此每个条件分布的质量和为 1。精确 softmax 下每列支持整域样本。若把隶属度改成 one-hot，每个非空组在自己的样本上等权，零质量行列可在求解前精确移除，并按原索引填回零值。空组的条件概率无定义，硬分组实现须记录非空组的处理方式。
 
+\subsubsection{硬分组退化与替代隶属度}
 Hyser 五折对照使用另一种构造，以两域独立 K-means 中心和
 $\operatorname{softmax}_k(-\|x_i-c_k^X\|_2^2/\tau)$
 给出连续权重。它改变的是形成 $A,B$ 的方式，组内边缘仍按式~\eqref{eq:conditional} 构造。无论使用原型重构还是距离隶属度，一旦两侧边缘确定，第二阶段就以这些边缘为约束，分别衡量各个可能组对的运输代价。\cite{hyserindex,hyserfive}
-
-\subsection{模块二：群组级与条件样本级传输}\label{sec:transport}
-
+\subsection{Group-Conditioned Optimal Transport / 群组条件最优传输}\label{sec:transport}
+\subsubsection{群组级与条件样本级耦合}
 组内边缘给出了样本质量的来源与去向。对任意概率向量 $a,b$，记
 \[
  \mathcal U(a,b)=\{Z\geq0:Z\one=a,\ Z^\top\one=b\}.
 \]
-矩阵行和规定每个源点须发出多少质量，列和规定每个目标点须接收多少质量。给定共享映射 $R$ 后，令 $D_{ij}(R)=\|Rx_i-y_j\|_2^2$。如果源群组 $k$ 与目标群组 $l$ 被选中，则该组对内部用
+矩阵行和规定每个源点须发出多少质量，列和规定每个目标点须接收多少质量。下文统一以 $D$ 表示有限的样本代价；固定代价时 $D=D_0$，几何扩展时 $D=D(R)$。如果源群组 $k$ 与目标群组 $l$ 被选中，则该组对内部用
 $Q_{kl}\in\mathcal U(\alpha^{(k)},\beta^{(l)})$ 搬运一单位质量。因此，在该组对条件下，一单位质量的平均运输代价为
 \begin{equation}
  g_{kl}(R,Q_{kl})=\langle D(R),Q_{kl}\rangle .
@@ -205,8 +152,8 @@ $Q_{kl}\in\mathcal U(\alpha^{(k)},\beta^{(l)})$ 搬运一单位质量。因此�
 $G^0_{kl}(R)=\min_{Q\in\mathcal U(\alpha^{(k)},\beta^{(l)})}\langle Q,D(R)\rangle$，
 再对 $P$ 最小化 $\langle P,G^0(R)\rangle$。理由是 $P_{kl}\geq0$，且固定组对的 $Q_{kl}$ 不受其他内层计划的约束。这给出两层目标的基本结构。稍后加入的组内正则会使条件最优计划还依赖外层质量 $P_{kl}$，因而求解时需要保留两层变量。
 
-\paragraph{两层耦合怎样落到样本上。}
-组对先获得质量 $P_{kl}$，组对内部再以 $(Q_{kl})_{ij}$ 的比例把这份质量分到样本对 $(i,j)$。据此定义
+\subsubsection{联合运输计划与诱导边缘}
+从概率角度，$P_{kl}=\Pr(U=k,V=l)$，而 $(Q_{kl})_{ij}=\Pr(I=i,J=j\mid U=k,V=l)$。二者的乘积构成四阶联合分布。组对先获得质量 $P_{kl}$，组对内部再以 $(Q_{kl})_{ij}$ 的比例把这份质量分到样本对 $(i,j)$。据此定义
 $\Pi_{iklj}=P_{kl}(Q_{kl})_{ij}$ 与
 $\Gamma_{ij}=\sum_{k,l}\Pi_{iklj}$。令 $p=P\one$、$q=P^\top\one$。以源侧为例，先对目标索引求和有
 \[
@@ -224,7 +171,7 @@ $\Gamma_{ij}=\sum_{k,l}\Pi_{iklj}$。令 $p=P\one$、$q=P^\top\one$。以源侧�
 \end{equation}
 式~\eqref{eq:joint} 说明组先验会决定最终的样本边缘。若改用原始组频率 $w_k^X=n^{-1}\sum_i A_{ik}$，代入式~\eqref{eq:conditional} 后便有 $\sum_k w_k^X\alpha_i^{(k)}=n^{-1}\sum_kA_{ik}=1/n$，目标域同理。本章采用均匀组先验，因而对条件组等权。一般情况下，合成计划的样本边缘并不等权。对正源质量行，还可定义 $H_{ij}=\Gamma_{ij}/(\Gamma\one)_i$，把联合质量转换成给定源样本时的目标概率。
 
-下面用一个两组两点的算例具体说明这一差别。取
+\paragraph{样本质量的重加权示例。} 取
 \[
  A=\begin{pmatrix}4/5&1/5\\2/5&3/5\end{pmatrix},\qquad
  B=\begin{pmatrix}3/4&1/4\\1/4&3/4\end{pmatrix},\qquad
@@ -244,7 +191,7 @@ $Q_{kl}=\alpha^{(k)}(\beta^{(l)})^\top$。将上述边缘分别按列组成 $A_c
 \end{equation}
 例如，第一个源点的总质量为 $11/24$，其中流向两个目标点的条件概率是 $25/44$ 与 $19/44$。第二个源点的总质量为 $13/24$，目标两列各为 $1/2$。即使两组点的距离已给定，$P$ 与 $Q_{kl}$ 相乘后仍产生新增的质量分配信息。该例中各组质量都是 $1/2$，源样本的质量仍有差别。实际算法依据距离求出 $Q_{kl}$，所以使用的是 $\sum_{kl}P_{kl}Q_{kl}$。本例的矩阵乘法形式来自外积这一特定选择。若迭代中各组对使用不同的 $R_{kl}$，局部代价仍可逐组相加。要使用式~\eqref{eq:joint} 最后一项，就需要在同一个 $R$ 下统一重评。
 
-\paragraph{熵正则如何影响内外两层更新。}
+\subsubsection{两层联合目标与层间反馈}
 纯运输目标已经规定质量如何加权。为使两个传输层的条件子问题可以通过矩阵缩放求解，定义负熵
 $\mathcal E(Z)=\sum_{ij}Z_{ij}\log Z_{ij}$，并采用
 \begin{equation}
@@ -268,7 +215,7 @@ $P_{kl}\langle D,Q\rangle+\varepsilon_2\mathcal E(Q)$。
 
 相反，在固定所有 $Q_{kl}$ 更新 $P$ 时，式~\eqref{eq:reg} 的组内熵项保持常数，外层只需比较几何代价 $g_{kl}$ 并加入组级负熵。若另选固定组内温度的一种自洽目标，可以把 $\varepsilon_2\mathcal E(Q_{kl})$ 也乘以 $P_{kl}$。在那一目标下，固定 $Q$ 更新 $P$ 时，组内熵便进入组对代价。仓库中的固定温度及传输加权共识按对应版本说明。下面推导的数值更新以式~\eqref{eq:reg} 的未加权组内熵为准。
 
-\paragraph{固定代价下的核心问题。}
+\subsubsection{固定代价下的完整模型}
 对两域各 $K$ 个条件经验测度，给定有限的样本代价矩阵 $D_0\in\R^{n\times m}$，首先考虑
 \begin{equation}
  \min_{\substack{P\in\mathcal U(u_K,u_K)\\
@@ -281,8 +228,133 @@ $P_{kl}\langle D,Q\rangle+\varepsilon_2\mathcal E(Q)$。
 \end{equation}
 这里 $\mathcal E(Z)=\sum_{ij}Z_{ij}\log Z_{ij}$。式~\eqref{eq:fixed-cost-core} 已定义完整的两级运输。根据应用可以使用已知的特征距离或其他事先给定的样本代价；把固定的 $D_0$ 替换为可随 $R$ 更新的 $D(R)$，得到本文讨论的几何扩展。若使用固定代价，每轮在同一个 $D_0$ 下算 $Q_{kl}$，再以组对平均成本更新 $P$。此时无需初始化局部矩阵、共享矩阵或共识对偶量，可直接用两层计划的变化与边缘误差检查迭代状态。若两域本来就在共同坐标中，取 $R=I$ 是固定代价的一个例子。以下使用 $D(R)$ 推导可选的几何更新，同时保留式~\eqref{eq:fixed-cost-core} 的两层耦合约束与熵项。
 
-\subsection{模块三：分层传输的交替求解与几何更新}\label{sec:solver}
+\paragraph{联合计划的使用。} 对 $a_i^\Gamma=(\Gamma\one)_i>0$，定义行条件分布 $H_{ij}=\Gamma_{ij}/a_i^\Gamma$，在平方欧氏损失下其目标条件重心为
+\[
+ \bar y_i=\sum_j H_{ij}y_j
+ =\arg\min_{z}\sum_jH_{ij}\|z-y_j\|^2.
+\]
+这一估计仅定义在参与构建计划的源样本上。它不同于共享几何映射 $Rx_i$，也不自动定义新源样本的预测；样本外延拓需要独立的建模与训练/测试协议。
 
+\subsection{Optimization and Geometric Alignment / 优化与几何对齐}\label{sec:solver}\label{sec:procedure}
+\subsubsection{固定代价：两层交替 Sinkhorn}
+令 $\operatorname{SK}(D;a,b,\eta)$ 为在 $\mathcal U(a,b)$ 上最小化 $\langle D,Z\rangle+\eta\mathcal E(Z)$ 的熵正则计划。根据式~\eqref{eq:reg}，固定代价及外层质量后，条件计划的有效温度为 $\varepsilon_2/P_{kl}^t$；再由各条件计划计算组对代价并更新群组计划：
+\begin{align*}
+ Q_{kl}^{t+1}&=\operatorname{SK}(D;\alpha^{(k)},\beta^{(l)},\varepsilon_2/P_{kl}^t),\\
+ G_{kl}^{t+1}&=\langle Q_{kl}^{t+1},D\rangle,\\
+ P^{t+1}&=\operatorname{SK}(G^{t+1};u_K,u_K,\varepsilon_1).
+\end{align*}
+在零质量组对处，取独立外积为内层解。正熵温度、有限代价及正组边缘下，精确外层解严格为正。详细矩阵缩放见附录~\ref{app:solver}。
+
+\subsubsection{可选几何扩展：共享正交代价}
+在共享表示维数 $d$ 下，取 $R\in\mathcal O(d)=\{R:R^\top R=I_d\}$。它保持源域内部欧氏距离，但不能表示一般非线性变形、平移或各向异性缩放。为了允许各组对独立更新，引入 $R_{kl}=R$ 的共识约束与缩放对偶变量 $\Lambda_{kl}$。局部映射由正交投影更新（式~\eqref{eq:localR}），群组层仍按局部代价更新，共享映射与对偶变量依式~\eqref{eq:consensus} 更新。完整增广目标及其推导见附录~\ref{app:solver}。
+
+\subsubsection{算法流程与数值诊断}
+\noindent\textcolor{rulec}{\rule{\linewidth}{0.7pt}}\par
+\noindent\textbf{Algorithm 1.} GCOT（固定代价或共享正交代价）\par
+\noindent\textbf{输入：} $X,Y,K,\varepsilon_1,\varepsilon_2$，固定代价 $D_0$ 或几何更新参数。\par
+\noindent\textbf{输出：} $P,\{Q_{kl}\},\Gamma$；几何模式另返回 $R$ 和诊断量。
+\begin{enumerate}
+\item 独立学习 $A,B$，按式~\eqref{eq:conditional} 构造并固定条件边缘。置 $P^0=\one_K\one_K^\top/K^2$；几何模式另初始化 $R^0,\Lambda^0$。
+\item 对所有组对，固定当前 $P^t$，求解条件计划。几何模式先交替更新 $R_{kl}$ 与 $Q_{kl}$，直到局部停止条件成立。
+\item 计算组对成本 $G$，更新 $P$；几何模式再更新共享矩阵与对偶变量。
+\item 检查边缘误差、计划变化；几何模式额外检查共识残差与正交误差。满足判据或达到预算后，保存末轮计划并合成 $\Gamma$；记录实际停止原因。
+\end{enumerate}
+\noindent\textcolor{rulec}{\rule{\linewidth}{0.7pt}}
+
+固定代价的精确分块更新使同一目标值单调不增；但有限步 Sinkhorn、局部非凸求解与共识迭代不具有这一简单保证。尤其末轮 $Q^{t+1}$ 使用旧的 $P^t$ 与局部代价，不能将输出直接视为共享代价下的联合最优解。实际初始化、残差及重评协议见附录~\ref{app:solver}。
+
+\subsection{Theoretical Properties / 理论性质}\label{sec:theory}
+\subsubsection{退化情形与样本边缘}
+式~\eqref{eq:joint} 表明，外层组先验决定诱导样本边缘。若 $p_k=n^{-1}\sum_i A_{ik}$、$q_l=m^{-1}\sum_jB_{jl}$，则 $\Gamma\one=\one_n/n$、$\Gamma^\top\one=\one_m/m$；而当前实现采用均匀组先验，因此一般不保持原始样本等权。这是模型的质量重加权选择，并不等价于在同一边缘下增加结构约束。软硬对照若使用不同的诱导边缘，应另行报告该差异。
+
+当 $K=1$ 时，$P=[1]$，GCOT 退化为单层熵正则 OT；若另学习 $R$，则得到单层正交对齐。若隶属度为 one-hot 且所有组非空，则条件边缘退化为各组内的等权经验分布。若所有源条件组相同、所有目标条件组也相同，在固定有限代价且 $\varepsilon_1,\varepsilon_2>0$ 的情形下存在均匀 $P$、相同 $Q$ 的对称驻点（各组对成本相等），此时群组编号不提供额外辨识信息；不据此断言其为联合全局最优。
+
+\subsubsection{条件边缘扰动与运输值稳定性}
+以下为固定代价下的新推论，不依赖具体原型算法。设 $D\in\R^{n\times m}$ 有限，$L=\max D-\min D$，$a,a',b,b'$ 为相应概率边缘。记 $F_D(a,b)=\min_{Q\in\mathcal U(a,b)}\langle D,Q\rangle$。则
+\begin{equation}
+ |F_D(a,b)-F_D(a',b')|\leq\frac{L}{2}(\|a-a'\|_1+\|b-b'\|_1).
+ \label{eq:stability}
+\end{equation}
+\textbf{证明。} 取旧边缘上的最优耦合 $(I,J)$；分别构造 $I$ 与 $I'$、$J$ 与 $J'$ 的最大匹配概率耦合，使改变索引的概率为对应边缘总变差距离。按这些条件转移从 $(I,J)$ 生成 $(I',J')$，则其联合分布具有新边缘，并且成本的期望差至多为 $L$ 乘以至少一个索引改变的概率。联合界给出单向不等式；交换新旧边缘即得结论。
+
+若源隶属矩阵的一列为 $v$，扰动后为 $v'$，且列和均不小于 $s_0>0$，则
+\[
+ \left\|\frac{v}{\one^\top v}-\frac{v'}{\one^\top v'}\right\|_1
+ \leq \frac{2\|v-v'\|_1}{s_0}.
+\]
+这是将归一化差拆为分子变化和分母变化并使用三角不等式得到的。结合式~\eqref{eq:stability}，可以控制未正则化条件运输值随隶属度扰动的变化。对小质量组，此界可能很松，因此需要关注组塌缩或极小列质量。它并未证明正则化条件计划、联合计划或真实匹配精度的稳定性，也未证明软分组必然优于硬分组。
+
+\subsubsection{固定代价目标与分块优化性质}
+固定 $D$ 时，$P$ 与 $Q_{kl}$ 的可行域为紧致多面体的乘积，$0\log0=0$ 使目标连续，故存在全局最小值。两个分块的精确最小化均不增加目标且其值有下界，因而目标值序列收敛。由于目标含有双线性项，不能仅凭子问题凸性断言联合凸性、迭代点收敛或全局最优。固定 $K$ 的比较还需控制 $\varepsilon_2/P_{kl}$；改变 $K$ 时，初始有效温度为 $K^2\varepsilon_2$，粒度和正则效应必须分开评价。
+
+\subsubsection{固定组对代价下的群组可辨识性}
+令 $G$ 固定，将目标组重排，使待检验的真对应处于对角线上。零组级熵下，$\mathcal U(u_K,u_K)$ 是按 $1/K$ 缩放的置换矩阵的凸包。因此只需比较这些极点。置换 $\pi$ 相对对角方案的成本差是 $\Delta(\pi)/K$，其中
+\[
+ \Delta(\pi)=\sum_k\bigl(G_{k,\pi(k)}-G_{kk}\bigr).
+\]
+所以 $I_K/K$ 唯一最优，当且仅当每个非恒等置换的 $\Delta(\pi)>0$。两两交换仅检查长度为二的循环。若对角成本为 1、一个三循环的三条边为 0、反向边为 3，则任意两组交换都会增加成本，但三循环降低成本。该例说明了为何判断整体组对应需要同时检查更多组的联合排列。
+
+若代价估计满足 $\|\widehat G-G\|_{\max}\leq\delta$，则置换中保持原位的项完全抵消。对于改变位置的 $s_\pi$ 个组，每组有两个代价项，其差最多变化 $2\delta$，故整个间隔最多下降 $2s_\pi\delta$。当所有非恒等置换都满足 $\Delta(\pi)>2s_\pi\delta$，扰动后仍保留唯一对角最优。
+
+实际模型保留正的组级温度，输出的是连续质量。为说明离散间隔对该质量有什么约束，设 $K>1$ 且 $g_\star=\min_{\pi\ne\mathrm{id}}\Delta(\pi)/s_\pi>0$。对缩放置换 $P_\pi$，离对角的质量为 $s_\pi/K$。将 $P$ 写成这些置换的凸组合，按线性性有
+\[
+ \langle G,P-I_K/K\rangle
+ \geq g_\star M_{\rm off}(P),\qquad
+ M_{\rm off}(P)=\sum_{k\ne l}P_{kl}.
+\]
+若 $P_\varepsilon$ 是固定 $G$ 下的熵正则解，用可行的对角方案比较目标值，可得
+\begin{align}
+ g_\star M_{\rm off}(P_\varepsilon)
+ &\leq\varepsilon_1\bigl[\mathcal E(I_K/K)-\mathcal E(P_\varepsilon)\bigr]\notag\\
+ &\leq\varepsilon_1\log K .
+ \label{eq:off-diagonal}
+\end{align}
+第二个不等式使用 $\mathcal E(I_K/K)=-\log K$ 以及 $K\times K$ 概率矩阵的负熵下界 $-2\log K$。这个界说明，固定代价下，正间隔越大或温度越低，非对角质量容许的上界越小。同时总质量本身给出上界 1。在联合求解中，$G$ 由会变化的局部映射和条件计划计算，因而需要另外核对当前代价是否在真实组对应上形成正间隔。
+
+\subsubsection{几何可辨识性}
+在固定 $\Gamma$ 时，交叉矩阵 $Y\Gamma^\top X^\top$ 的秩决定正交映射中可唯一确定的方向。完整证明与带权 Gram 条件见附录~\ref{app:geom}。
+
+\subsubsection{计算复杂度}
+可辨识性关系解释何时可以从组结构获益。实现成本则还取决于需要求解多少组对，以及每个组对保留多少样本。若第 $(k,l)$ 个组对的有效支持大小为 $n_k,m_l$，构造距离和交叉矩阵的主项为 $O(dn_km_l+d^2(n_k+m_l))$，一次正交投影为 $O(d^3)$，$I_s$ 次组内矩阵缩放为 $O(I_s n_km_l)$。硬分组的各组支持不重叠，故一次遍历所有组对时 $\sum_{kl}n_km_l=nm$。全支持软分组则令各组对的 $n_k=n,m_l=m$，这一项变为 $K^2nm$。
+
+若每轮每组对最多执行 $L_{\rm loc}$ 次局部更新，组级 Sinkhorn 最多 $I_g$ 次，外层最多 $L_{\rm out}$ 轮，则全支持求解的主开销可写为
+\begin{align*}
+ O\Bigl(L_{\rm out}\bigl[
+ &K^2L_{\rm loc}\bigl((d+I_s)nm+d^2(n+m)+d^3\bigr)\\
+ &+I_g K^2+K^2d^2+d^3
+ \bigr]\Bigr).
+\end{align*}
+方括号第二行来自组级缩放、汇总局部矩阵和一次全局投影，式中未计入原型学习。若显式保留所有 $Q$，计划存储量为 $O(K^2nm)$。局部映射及对偶变量另外占 $O(K^2d^2)$。按组对流式计算可降低计划与代价矩阵的峰值内存，完整回放仍须保存或重算相应计划。若为降低成本而删去正质量的支持，所得即为近似，需记录删减比例、重新归一化规则和使用的求解版本。
+\appendix
+\section{原型学习的梯度推导}\label{app:prototype}
+优化式~\eqref{eq:prototype} 时，一个原型的移动既改变重构中的向量，也改变该向量的权重。为保留这两条导数路径，将 $C^X$ 简写为 $C$，并记 $Z=X^\top C$、$E=AC^\top-X^\top$。由乘积法则，
+\[
+ \mathrm dE=(\mathrm dA)C^\top+A\,\mathrm dC^\top,\qquad
+ \mathrm dZ=X^\top\mathrm dC .
+\]
+所以平方重构项的微分 $2\langle E,\mathrm dE\rangle$ 一方面直接给出 $\langle 2E^\top A,\mathrm dC\rangle$，另一方面给出关于 $\mathrm dA$ 的系数 $2EC$。负熵对 $A_{ik}$ 的导数为 $\log A_{ik}+1$，将其加到后一个系数后，再按同一行的 softmax 导数
+\[
+ \frac{\partial A_{ik}}{\partial Z_{ir}}
+ = A_{ik}\bigl(\mathbf1\{k=r\}-A_{ir}\bigr)
+\]
+传回 $Z$，便得到下列中间量与原型梯度：
+\begin{align}
+ V_{ik}&=2(EC)_{ik}+\frac{\lambda_h}{n}(\log A_{ik}+1),\notag\\
+ L_{ik}&=A_{ik}\left(V_{ik}-\sum_r A_{ir}V_{ir}\right),\qquad
+ \nabla_C\mathcal L_X=2E^\top A+XL .
+ \label{eq:proto-grad}
+\end{align}
+其中 $L$ 是相对于 $Z$ 的梯度，间接项 $XL$ 来自 $\langle L,\mathrm dZ\rangle=\langle XL,\mathrm dC\rangle$。归档实现以一次 K-means++ 初始化原型，随后用式~\eqref{eq:proto-grad} 和 L-BFGS-B 更新。实现采用稳定 softmax，并对下溢后的隶属度施加极小正值保护，再按行归一化。归档默认 $\lambda_h=1$、原型迭代上限 300，目标域种子为源域种子加 1。具体运行可覆盖这些值，并记录迭代次数、损失与退出状态。\cite{groupcode}
+\section{求解细节与数值诊断}\label{app:solver}
+\subsection{Sinkhorn 与共识更新}
+当选择用正交几何参数构造跨域距离时，记 $\mathcal O(d)=\{R:R^\top R=I_d\}$。这个约束使共享变换在所用表示内保持欧氏距离。对任意两个源点，
+\begin{equation}
+ \|Rx_i-Rx_r\|_2^2
+ = (x_i-x_r)^\top R^\top R(x_i-x_r)
+ = \|x_i-x_r\|_2^2 .
+ \label{eq:isometry}
+\end{equation}
+$\mathcal O(d)$ 包含旋转与反射，模型中没有单独的平移、逐轴缩放或样本特异变形参数。中心化、白化、尺度归一化与辅助投影各自改变所用表示，因而需要记录，以便判断式~\eqref{eq:isometry} 在哪个空间有意义。拟合时仅使用协议允许的训练信息。已知生成变换、同步样本索引和行为标签用于回答不同的评价问题，须依各自协议说明使用时点。
 \paragraph{给定样本代价时更新两层计划。}
 当样本代价已给定时，分层求解先在各个组对内优化样本计划，再将条件成本送入群组层。令 $\operatorname{SK}(D;a,b,\eta)$ 表示在 $\mathcal U(a,b)$ 上最小化
 $\langle Z,D\rangle+\eta\mathcal E(Z)$
@@ -373,10 +445,8 @@ $M_{kl}=2P_{kl}YQ_{kl}^\top X^\top+\rho(R-\Lambda_{kl})$。
 第二式由未缩放对偶步
 $Y^{\mathrm d}_{kl}\gets Y^{\mathrm d}_{kl}+\rho(R_{kl}-R)$
 除以 $\rho$ 得出。已一致的组对不会新增对偶偏差。以上采用等权罚项，因此共识中心为等权平均。若改用按组质量加权的共识，需要在对应版本中同时声明增广项的加权规则。至此，一轮更新产生了下一轮所需的全部状态 $P,R,\Lambda$。\cite{lee2019,alignmentcode}
-
-\subsection{算法流程、停止及输出}\label{sec:procedure}
-
-把上述更新合在一起，核心迭代是条件计划给出组对成本、群组计划按该成本更新质量。使用可学习的几何代价时，局部传输使用旧的外层质量，全局投影则使用该轮刚求出的局部矩阵。按图~\ref{fig:route}，实现可写成以下四步：
+\subsection{初始化、停止与终态评价}
+把上述更新合在一起，核心迭代是条件计划给出组对成本、群组计划按该成本更新质量。使用可学习的几何代价时，局部传输使用旧的外层质量，全局投影则使用该轮刚求出的局部矩阵。具体归档实现可写成以下四步：
 
 \begin{enumerate}
  \item \textbf{建立并固定边缘。} 从两域训练数据得到组内概率边缘 $\alpha^{(k)},\beta^{(l)}$，并记录原型种子、组先验、距离尺度和支持处理。
@@ -415,35 +485,7 @@ $Y^{\mathrm d}_{kl}\gets Y^{\mathrm d}_{kl}+\rho(R_{kl}-R)$
 $\sum_{kl}P^T_{kl}g_{kl}(R^T_{kl},Q^T_{kl})$，
 用于回看局部更新。归档实现保留末轮计划，并用同一个共享 $R^T$ 重评
 $\sum_{kl}P^T_{kl}g_{kl}(R^T,Q^T_{kl})$，再加两层熵得到该保存计划下的全局正则目标。若事后在固定 $R^T$ 的条件下继续优化，应说明固定 $P^T$ 只求 $Q$，还是同时重算两个传输层。无论结果是否恰好与末轮计划相同，重算计划都应另行记录。若只存 $R,P$，就无法还原原运行的完整目标值。区分这些对象后，才能判断某个结果在描述迭代终态、共享坐标下的成本，还是固定映射后的最优传输评价。\cite{alignmentcode,hysereval}
-
-\subsection{可辨识性与计算量}\label{sec:theory}
-
-前一节的停止判据检验的是迭代状态。判断这个状态能否对应真实结构，先考察给定组对代价时群组何时能够区分，再考察给定传输计划时哪些几何方向能够确定共享映射。
-
-\paragraph{给定组对代价时，群组何时能够区分。}
-令 $G$ 固定，将目标组重排，使待检验的真对应处于对角线上。零组级熵下，$\mathcal U(u_K,u_K)$ 是按 $1/K$ 缩放的置换矩阵的凸包。因此只需比较这些极点。置换 $\pi$ 相对对角方案的成本差是 $\Delta(\pi)/K$，其中
-\[
- \Delta(\pi)=\sum_k\bigl(G_{k,\pi(k)}-G_{kk}\bigr).
-\]
-所以 $I_K/K$ 唯一最优，当且仅当每个非恒等置换的 $\Delta(\pi)>0$。两两交换仅检查长度为二的循环。若对角成本为 1、一个三循环的三条边为 0、反向边为 3，则任意两组交换都会增加成本，但三循环降低成本。该例说明了为何判断整体组对应需要同时检查更多组的联合排列。
-
-若代价估计满足 $\|\widehat G-G\|_{\max}\leq\delta$，则置换中保持原位的项完全抵消。对于改变位置的 $s_\pi$ 个组，每组有两个代价项，其差最多变化 $2\delta$，故整个间隔最多下降 $2s_\pi\delta$。当所有非恒等置换都满足 $\Delta(\pi)>2s_\pi\delta$，扰动后仍保留唯一对角最优。
-
-实际模型保留正的组级温度，输出的是连续质量。为说明离散间隔对该质量有什么约束，设 $K>1$ 且 $g_\star=\min_{\pi\ne\mathrm{id}}\Delta(\pi)/s_\pi>0$。对缩放置换 $P_\pi$，离对角的质量为 $s_\pi/K$。将 $P$ 写成这些置换的凸组合，按线性性有
-\[
- \langle G,P-I_K/K\rangle
- \geq g_\star M_{\rm off}(P),\qquad
- M_{\rm off}(P)=\sum_{k\ne l}P_{kl}.
-\]
-若 $P_\varepsilon$ 是固定 $G$ 下的熵正则解，用可行的对角方案比较目标值，可得
-\begin{align}
- g_\star M_{\rm off}(P_\varepsilon)
- &\leq\varepsilon_1\bigl[\mathcal E(I_K/K)-\mathcal E(P_\varepsilon)\bigr]\notag\\
- &\leq\varepsilon_1\log K .
- \label{eq:off-diagonal}
-\end{align}
-第二个不等式使用 $\mathcal E(I_K/K)=-\log K$ 以及 $K\times K$ 概率矩阵的负熵下界 $-2\log K$。这个界说明，固定代价下，正间隔越大或温度越低，非对角质量容许的上界越小。同时总质量本身给出上界 1。在联合求解中，$G$ 由会变化的局部映射和条件计划计算，因而需要另外核对当前代价是否在真实组对应上形成正间隔。
-
+\section{几何可辨识性与适用范围}\label{app:geom}
 \paragraph{给定传输计划时，哪些方向可由共享映射确定。}
 一旦固定 $P,\{Q_{kl}\}$，式~\eqref{eq:joint} 把组对质量汇总为 $\Gamma$，式~\eqref{eq:distance-expansion} 中对 $R$ 有影响的部分便只剩
 $-2\operatorname{tr}(R^\top M)$，其中 $M=Y\Gamma^\top X^\top$。写 $M=U\Sigma V^\top$，其一个最优解是 $UV^\top$。证明沿用局部投影的迹上界。对每个 $\sigma_i>0$，达到上界要求 $S_{ii}=1$，其中 $S=U^\top R V$。由于 $S$ 正交，该行该列其余元素只能为零。若 $M$ 满秩，则这些约束覆盖全部方向，解唯一。若 $\operatorname{rank}(M)=r<d$，则未受约束的 $(d-r)$ 维子空间允许任意正交变换。给定传输计划时两层熵保持不变，因此不能借熵项确定这些剩余方向。
@@ -473,27 +515,24 @@ $Y_{\mathrm w}X_{\mathrm w}^\top=Y\Gamma^\top X^\top$。
 $\|X_{\mathrm w}c\|^2=\|Y_{\mathrm w}c\|^2$，所以两侧零空间相同，规则 $X_{\mathrm w}c\mapsto Y_{\mathrm w}c$ 定义了可延拓到全空间的等距映射。即使这一条件成立，式~\eqref{eq:weighted-barycenter} 的列内离散项仍可为正。因此，重心能够完全配准与原始计划的运输成本为零，分别需要各自的条件。以 $X=Y$ 且 $\Gamma=I/n$ 为例，每列源重心等于对应点，两侧带权点云相同，列内离散也为零，故 $R=I$ 达到零运输成本。对已知硬一一组匹配的情况，可以先对各 $Q_{kk}$ 分别构造带权块，再在相同外层组权下比较其 Gram 矩阵。交叉块由对应两侧带权块的内积组成，因而仍保留跨组几何信息。
 
 同样的等距映射论证，也可用来说明额外方向约束何时与既有最优解兼容。设某组对交叉矩阵的非零奇异方向为 $U_r,V_r$，并额外要求 $RK'=J'$，其中 $K',J'$ 为列正交的源、目标先验方向。若 $U_r^\top J'=V_r^\top K'$，则 $[U_r,J']$ 与 $[V_r,K']$ 的 Gram 相同，故存在一个 $R$ 同时满足 $RV_r=U_r$ 与 $RK'=J'$。这样的先验可以缩小最优解集合，同时保持最小局部代价。若源分布本身在某个非平凡正交矩阵 $S$ 下不变，那么 $R_\star$ 与 $R_\star S$ 都把它映射到同一个目标边际。这类对称性说明，即使可以精确匹配两个边际，真实变换也未必由边际唯一决定。谱初始化也面临歧义。简单谱可以确定各特征轴，轴向符号仍未确定。重根还允许在对应子空间内更换正交基。DANDI 相关的重叠与谱初始化审计分别考察了这些几何歧义与有限迭代的数值状态。\cite{dandiaudit}
+\subsection{范围与相邻研究变体}
 
-\paragraph{计算量由组对支持和局部迭代共同决定。}
-可辨识性关系解释何时可以从组结构获益。实现成本则还取决于需要求解多少组对，以及每个组对保留多少样本。若第 $(k,l)$ 个组对的有效支持大小为 $n_k,m_l$，构造距离和交叉矩阵的主项为 $O(dn_km_l+d^2(n_k+m_l))$，一次正交投影为 $O(d^3)$，$I_s$ 次组内矩阵缩放为 $O(I_s n_km_l)$。硬分组的各组支持不重叠，故一次遍历所有组对时 $\sum_{kl}n_km_l=nm$。全支持软分组则令各组对的 $n_k=n,m_l=m$，这一项变为 $K^2nm$。
+上述评价必须在模型的变换族内解释。式~\eqref{eq:isometry} 假设同一正交映射可以描述两个表示之间的几何关系。如果数据含强非线性变形、群组缺失，或源边际存在难以消除的对称性，较低的分布代价仍可能对应不同的物理解释。需要解读为相机旋转时，可在拟合前进一步限制允许族。例如，GC-HiWA v2 的三维姿态合同采用 $\{I_J\otimes S:S\in SO(3)\}$，使每个关节共享同一个三维旋转。对这一族的投影由输入矩阵的三维对角块求和，再将该和投影到 $SO(3)$。该版本另有整体标量标准化、固定组内温度、传输加权共识和 ROCA 资格检查，因而其数值与弃权设置须按相应版本解释。\cite{repomain,v2contract}
 
-若每轮每组对最多执行 $L_{\rm loc}$ 次局部更新，组级 Sinkhorn 最多 $I_g$ 次，外层最多 $L_{\rm out}$ 轮，则全支持求解的主开销可写为
+如果应用给定共同的地理坐标，方法所求的对象又有所不同。Citi Bike 调运扩展固定 $R=I$，使用可服务站点质量和大圆距离，对比平坦整数最小费用与分层连续计划。它保留对组对及条件运输的解释，但外层边缘由站点质量与分组规定。在共享组索引时，记软硬两种组对成本矩阵为 $C_S,C_H$，对应群组计划为 $P_S,P_H$。将纯运输费用差作对称拆分，有
 \begin{align*}
- O\Bigl(L_{\rm out}\bigl[
- &K^2L_{\rm loc}\bigl((d+I_s)nm+d^2(n+m)+d^3\bigr)\\
- &+I_g K^2+K^2d^2+d^3
- \bigr]\Bigr).
+ T_S-T_H={}&\big\langle P_S-P_H,\tfrac12(C_S+C_H)\big\rangle\\
+ &+\big\langle\tfrac12(P_S+P_H),C_S-C_H\big\rangle .
 \end{align*}
-方括号第二行来自组级缩放、汇总局部矩阵和一次全局投影，式中未计入原型学习。若显式保留所有 $Q$，计划存储量为 $O(K^2nm)$。局部映射及对偶变量另外占 $O(K^2d^2)$。按组对流式计算可降低计划与代价矩阵的峰值内存，完整回放仍须保存或重算相应计划。若为降低成本而删去正质量的支持，所得即为近似，需记录删减比例、重新归一化规则和使用的求解版本。
+两项相加得到同一个账面成本差。分组与条件运输相互作用且边缘可变，所以两项不能说明分别改变 $P$ 或 $Q$ 会产生多大因果作用。固定坐标的库存调运与 UXsim 的正常和事故交通状态属于不同协议。\cite{citibike}
 
-\section{方法差异、评价与适用范围}\label{sec:difference}
-
+回到本文的无配对点云问题，复用分层传输需要能够找回组内边缘、组级先验、所用代价与停机规则。选择学习几何代价时，还需要记录表示尺度和共识设置。附录据此按协议列出实际设定，并说明使用固定归档映射重建传输图时所需的额外记录。
+\section{方法差异与实验评价协议}\label{sec:difference}
 \subsection{相对已有方法的设计差异}
 
 上述建模基于 HiWA 的两级最优传输和共享变换框架，也沿用了按组对分解的共识求解思路。\cite{lee2019} GCOT 的变化发生在每个组对的输入处：条件边缘由连续隶属度构造，因此一个边界样本可以在不止一个组对中承担质量。将隶属度硬化为 one-hot，并保留相同的非空组、表示、初始化和数值求解条件，组内支持便收缩到各组成员。这类对照能够考察连续权重自身的作用。若对照同时改用 SSC 或 GMM 分组，其结果则反映不同完整流程的差异。
 
 另外两个限制情形有助于定位各模块的作用。当 $K=1$ 时，组级计划固定为 $[1]$，剩下共享正交映射与单层条件传输。若保留多组却解除共识约束，组对仍可各自匹配，但无法从各个 $R_{kl}$ 直接读出统一的源域映射。因此，分组决定运输如何按结构分解，共识决定这些局部拟合是否共享同一用法。WA、SA、CORAL、ICP 与 DAD 分别提供全局传输、子空间、二阶矩、最近邻配准与低维密度对齐的参考。它们可检验完整流程是否受益于两级结构，但只有在表示、求解与预算等因素受到控制时，差异才可具体归到软隶属度。\cite{oldmethods,olddetail,hyserref}
-
 \subsection{如何衡量两层运输与真实对应}\label{sec:evaluation}
 
 \paragraph{先核对原生计划，再比较同一参考下的映射。}
@@ -520,22 +559,6 @@ $\sum_c\Pr(c\mid U=k)\Pr(c\mid V=l)$
 Hyser 的五指力量检索是后一种情况。拟合后把留出肌电窗映射到目标表示，在训练目标库中取最近邻 $j^\star$，再用该候选的原始五指力量 $f_{j^\star}$ 与该留出窗的同步实测力量 $f_i^\star$ 计算 $e_i=\|f_{j^\star}-f_i^\star\|_2$。阈值 $\epsilon_q$ 由本折训练数据的跨试次非配对力量距离的 $q$ 分位数确定，从而
 $\mathrm{Hit}@q=N^{-1}\sum_{i=1}^N\mathbf1\{e_i\leq\epsilon_q\}$。
 随机检索使用同一训练候选库。由容差曲线事后读取的目标命中率阈值，与事先由训练数据确定的 $\epsilon_q$ 属于不同读数。若更换为留出目标库，也需单独标明检索协议。\cite{hyserfive,hyserref}
-
-\subsection{范围与相邻研究变体}
-
-上述评价必须在模型的变换族内解释。式~\eqref{eq:isometry} 假设同一正交映射可以描述两个表示之间的几何关系。如果数据含强非线性变形、群组缺失，或源边际存在难以消除的对称性，较低的分布代价仍可能对应不同的物理解释。需要解读为相机旋转时，可在拟合前进一步限制允许族。例如，GC-HiWA v2 的三维姿态合同采用 $\{I_J\otimes S:S\in SO(3)\}$，使每个关节共享同一个三维旋转。对这一族的投影由输入矩阵的三维对角块求和，再将该和投影到 $SO(3)$。该版本另有整体标量标准化、固定组内温度、传输加权共识和 ROCA 资格检查，因而其数值与弃权设置须按相应版本解释。\cite{repomain,v2contract}
-
-如果应用给定共同的地理坐标，方法所求的对象又有所不同。Citi Bike 调运扩展固定 $R=I$，使用可服务站点质量和大圆距离，对比平坦整数最小费用与分层连续计划。它保留对组对及条件运输的解释，但外层边缘由站点质量与分组规定。在共享组索引时，记软硬两种组对成本矩阵为 $C_S,C_H$，对应群组计划为 $P_S,P_H$。将纯运输费用差作对称拆分，有
-\begin{align*}
- T_S-T_H={}&\big\langle P_S-P_H,\tfrac12(C_S+C_H)\big\rangle\\
- &+\big\langle\tfrac12(P_S+P_H),C_S-C_H\big\rangle .
-\end{align*}
-两项相加得到同一个账面成本差。分组与条件运输相互作用且边缘可变，所以两项不能说明分别改变 $P$ 或 $Q$ 会产生多大因果作用。固定坐标的库存调运与 UXsim 的正常和事故交通状态属于不同协议。\cite{citibike}
-
-回到本文的无配对点云问题，复用分层传输需要能够找回组内边缘、组级先验、所用代价与停机规则。选择学习几何代价时，还需要记录表示尺度和共识设置。附录据此按协议列出实际设定，并说明使用固定归档映射重建传输图时所需的额外记录。
-
-
-\appendix
 \section{复现协议与训练信息边界}\label{app:check}
 
 正文中的公式规定了通用的组内边缘、群组级传输与共识更新。以下按协议说明这些公式接收什么表示、使用哪些数值设置、以何种真值评价。合成、神经和肌电任务的训练信息边界不同，因此分别追踪拟合前的处理与拟合后的评分。
