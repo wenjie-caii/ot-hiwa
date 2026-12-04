@@ -1,0 +1,77 @@
+% Input this figure into a document that loads TikZ and arrows.meta.
+\begin{tikzpicture}[
+  x=1cm,y=1cm,
+  flow/.style={-{Stealth[length=2.1mm,width=1.35mm]},line width=.62pt},
+  note/.style={align=center,font=\small,inner sep=2pt},
+  stage/.style={note,text width=5.3cm},
+  full/.style={note,text width=10.6cm},
+  route-label/.style={font=\footnotesize,fill=white,inner sep=2pt},
+]
+\node[stage] (x) at (-3.22,0) {\textbf{源域表示}\\[-1pt]$X=[x_1,\dots,x_n]\in\mathbb R^{d\times n}$};
+\node[stage] (y) at (3.22,0) {\textbf{目标域表示}\\[-1pt]$Y=[y_1,\dots,y_m]\in\mathbb R^{d\times m}$};
+
+\node[stage] (a) at (-3.22,-1.50) {\textbf{独立学习源域原型}\\[-1pt]
+  $\min_{C^X}\mathcal L_X(C^X)$\\[-1pt]
+  $A_{ik}=\operatorname{softmax}_k(x_i^\top c_k^X)$};
+\node[stage] (b) at (3.22,-1.50) {\textbf{独立学习目标域原型}\\[-1pt]
+  $\min_{C^Y}\mathcal L_Y(C^Y)$\\[-1pt]
+  $B_{jl}=\operatorname{softmax}_l(y_j^\top c_l^Y)$};
+
+\node[stage] (alpha) at (-3.22,-3.12) {\textbf{归一化为源群组边缘}\\[-1pt]
+  $\alpha_i^{(k)}=A_{ik}/\sum_r A_{rk}$};
+\node[stage] (beta) at (3.22,-3.12) {\textbf{归一化为目标群组边缘}\\[-1pt]
+  $\beta_j^{(l)}=B_{jl}/\sum_s B_{sl}$};
+
+\node[full] (state) at (0,-4.73) {\textbf{固定组边缘，进入第 $t$ 轮组对求解}\\[-1pt]
+  $(X,Y,\alpha^{(k)},\beta^{(l)};\ P^t,R^t,\Lambda_{kl}^t)$\\[-1pt]
+  $P^0_{kl}=1/K^2,\quad R^0\in\mathcal O(d),\quad \Lambda_{kl}^0=0$};
+
+\node[stage] (localr) at (-3.22,-6.78) {\textbf{局部正交投影}\\[-1pt]
+  $M_{kl}=2P^t_{kl}YQ_{kl}^{\top}X^\top$\\[-1pt]
+  $\phantom{M_{kl}={}}+\rho(R^t-\Lambda_{kl}^t)$\\[-1pt]
+  $R_{kl}\gets\operatorname{polar}(M_{kl})$};
+\node[stage] (localq) at (3.22,-6.78) {\textbf{条件样本传输}\\[-1pt]
+  $D_{ij}(R_{kl})=\|R_{kl}x_i-y_j\|_2^2$\\[-1pt]
+  $Q_{kl}\gets\operatorname{SK}\bigl(D(R_{kl});$\\[-1pt]
+  $\alpha^{(k)},\beta^{(l)},\varepsilon_2/P^t_{kl}\bigr)$};
+
+\node[stage] (consensus) at (-3.22,-9.12) {\textbf{共享映射与对偶更新}\\[-1pt]
+  $R^{t+1}\gets\operatorname{polar}
+   \bigl(K^{-2}\sum_{kl}(R_{kl}+\Lambda^t_{kl})\bigr)$\\[-1pt]
+  $\Lambda^{t+1}_{kl}\gets\Lambda^t_{kl}+R_{kl}-R^{t+1}$};
+\node[stage] (group) at (3.22,-9.12) {\textbf{群组级传输}\\[-1pt]
+  $G_{kl}=\langle Q_{kl},D(R_{kl})\rangle$\\[-1pt]
+  $P^{t+1}\gets\operatorname{SK}(G;u_K,u_K,\varepsilon_1)$};
+
+\node[full] (check) at (0,-11.18) {\textbf{检查数值残差与迭代预算}\\[-1pt]
+  共识残差、传输边缘误差、映射与群组耦合变化};
+\node[full] (out) at (0,-12.83) {\textbf{返回分层传输}\quad $P,\ \{Q_{kl}\},\ \Gamma$\\[-1pt]
+  另记录所用代价、拟合映射 $R$ 与残差};
+\node[stage] (mapped) at (3.22,-14.42) {\textbf{几何映射的使用}\\[-1pt]$\widehat x=Rx$};
+\node[stage] (joint) at (-3.22,-14.42) {\textbf{两层传输合成样本质量}\\[-1pt]
+  $\Gamma=\sum_{k,l}P_{kl}Q_{kl}$};
+
+\draw[flow] (x.south) -- (a.north);
+\draw[flow] (y.south) -- (b.north);
+\draw[flow] (a.south) -- (alpha.north);
+\draw[flow] (b.south) -- (beta.north);
+\draw[flow] (alpha.south) -- ++(0,-.27) -| ([xshift=-2.0cm]state.north);
+\draw[flow] (beta.south) -- ++(0,-.27) -| ([xshift=2.0cm]state.north);
+
+\draw[flow] ([xshift=-2.0cm]state.south) -- ++(0,-.30) -| (localr.north);
+\draw[flow] ([xshift=2.0cm]state.south) -- ++(0,-.30) -| (localq.north);
+\draw[flow] ([yshift=2.6pt]localr.east) -- ([yshift=2.6pt]localq.west);
+\draw[flow] ([yshift=-2.6pt]localq.west) -- ([yshift=-2.6pt]localr.east);
+\draw[flow] (localr.south) -- node[route-label,right,pos=.50] {$R_{kl}$} (consensus.north);
+\draw[flow] (localq.south) -- node[route-label,right,pos=.50] {$Q_{kl},\,D(R_{kl})$} (group.north);
+
+\draw[flow] (consensus.south) -- ++(0,-.36) -| ([xshift=-2.0cm]check.north);
+\draw[flow] (group.south) -- ++(0,-.36) -| ([xshift=2.0cm]check.north);
+\draw[flow] ([xshift=-1.35cm]check.east) -- (6.42,-11.18) --
+  node[route-label,rotate=90,above,pos=.52]
+    {继续迭代，带入 $P^{t+1},R^{t+1},\Lambda^{t+1}$}
+  (6.42,-4.73) -- ([xshift=-1.75cm]state.east);
+\draw[flow] (check.south) -- node[route-label,right,pos=.53] {达到停机条件或迭代上限} (out.north);
+\draw[flow] ([xshift=-2.0cm]out.south) -- ++(0,-.23) -| (joint.north);
+\draw[flow] ([xshift=2.0cm]out.south) -- ++(0,-.23) -| (mapped.north);
+\end{tikzpicture}
